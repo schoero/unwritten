@@ -88,6 +88,54 @@ scope("Renderer", "utils", () => {
 
     }
 
+    {
+
+      const testFileContent = ts`
+        export interface Interface {
+          toString(): string;
+          valueOf(): number;
+          constructor(): void;
+        }
+      `;
+
+      const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+
+      const symbol = exportedSymbols.find(s => s.name === "Interface")!;
+      const interfaceEntity = createInterfaceEntity(compilerContext, symbol);
+
+      it("should support signatures named like Object.prototype members", () => {
+        const extendedInterfaceSignatures = extendInterfaceEntitySignaturesWithHeritage(interfaceEntity as InterfaceEntity, "methodSignatures");
+        expect(extendedInterfaceSignatures).toHaveLength(3);
+        expect(extendedInterfaceSignatures.map(signature => signature.name).sort()).toEqual(["constructor", "toString", "valueOf"]);
+      });
+
+    }
+
+    {
+
+      const testFileContent = ts`
+        interface InterfaceA {
+          toString(): string;
+          valueOf(): number;
+        }
+        export interface InterfaceB extends InterfaceA {
+          constructor(): void;
+        }
+      `;
+
+      const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+
+      const symbol = exportedSymbols.find(s => s.name === "InterfaceB")!;
+      const interfaceEntity = createInterfaceEntity(compilerContext, symbol);
+
+      it("should inherit signatures named like Object.prototype members", () => {
+        const extendedInterfaceSignatures = extendInterfaceEntitySignaturesWithHeritage(interfaceEntity as InterfaceEntity, "methodSignatures");
+        expect(extendedInterfaceSignatures).toHaveLength(3);
+        expect(extendedInterfaceSignatures.map(signature => signature.name).sort()).toEqual(["constructor", "toString", "valueOf"]);
+      });
+
+    }
+
   });
 
   describe("class heritage", () => {

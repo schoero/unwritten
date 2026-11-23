@@ -148,7 +148,7 @@ export function extendInterfaceEntitySignaturesWithHeritage<Key extends Signatur
       }
     );
     return result;
-  }, {});
+  }, Object.create(null));
 
   const groupedSignatures = interfaceEntity[key].reduceRight<{
     [key: string]: InterfaceEntity[Key];
@@ -156,7 +156,7 @@ export function extendInterfaceEntitySignaturesWithHeritage<Key extends Signatur
     result[signatureEntity.name ?? key] ??= [];
     result[signatureEntity.name ?? key].push(signatureEntity);
     return result;
-  }, {});
+  }, Object.create(null));
 
   return Object.values({
     ...fromHeritages,
