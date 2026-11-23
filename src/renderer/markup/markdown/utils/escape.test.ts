@@ -40,6 +40,56 @@ scope("Renderer", "Render abstraction", () => {
       `);
     });
 
+    it("should keep text after the last inline code block", () => {
+      const testString = md`
+        uses \`code\` and [ more ] text
+      `;
+      expect(escapeMarkdown(testString)).toBe(md`
+        uses \`code\` and \\[ more \\] text
+      `);
+    });
+
+    it("should keep text between and after multiple inline code blocks", () => {
+      const testString = md`
+        \`a\` then \`b\` then tail
+      `;
+      expect(escapeMarkdown(testString)).toBe(testString);
+    });
+
+    it("should not escape inside inline code blocks with multiple backticks", () => {
+      const testString = md`
+        \`\`code with \` and [ and ]\`\` and [ and ] after
+      `;
+      expect(escapeMarkdown(testString)).toBe(md`
+        \`\`code with \` and [ and ]\`\` and \\[ and \\] after
+      `);
+    });
+
+    it("should keep all lines after a code fence", () => {
+      const testString = md`
+        before
+        \`\`\`ts
+        const a = 1;
+        \`\`\`
+        after line one
+        after line two with \`code\` and more text
+      `;
+      expect(escapeMarkdown(testString)).toBe(testString);
+    });
+
+    it("should escape inside markdown code fences", () => {
+      const testString = md`
+        \`\`\`md
+        inside markdown code fences [ and ] should be escaped
+        \`\`\`
+      `;
+      expect(escapeMarkdown(testString)).toBe(md`
+        \`\`\`md
+        inside markdown code fences \\[ and \\] should be escaped
+        \`\`\`
+      `);
+    });
+
     it("should not escape inside code fences", () => {
       const testString = md`
         outside [ and ] should be escaped

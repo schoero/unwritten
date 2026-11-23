@@ -8,37 +8,36 @@ function escapeString(text: string): string {
   return escapedText;
 }
 
-export function escapeCodeBlocks(text: string): false | string {
+function escapeOutside(text: string, regex: RegExp, escapeText: (text: string) => string, escapeMatch: (match: RegExpExecArray) => string): string {
 
-  const codeSpanRegex = /(.*?)(`)(.*?)(`)(.*?)/gms;
-  const splittedCodeBlocks = Array.from(text.matchAll(codeSpanRegex));
+  let result = "";
+  let lastIndex = 0;
 
-  return splittedCodeBlocks.length > 0 && splittedCodeBlocks.map(([_, before, startBlock, codeBlock, endBlock, after]) => {
-    return `${escapeString(before)}${startBlock}${codeBlock}${endBlock}${escapeString(after)}`;
-  }).join("");
+  for(const match of text.matchAll(regex)){
+    result += escapeText(text.slice(lastIndex, match.index));
+    result += escapeMatch(match);
+    lastIndex = match.index + match[0].length;
+  }
 
-}
-
-export function escapeCodeFences(text: string): false | string {
-
-  const codeBlockRegex = /(.*?)(```\w*\s*\n)(.*?)(```\s*\n?)(.*?$)/gms;
-  const splittedCodeFences = Array.from(text.matchAll(codeBlockRegex));
-
-  return splittedCodeFences.length > 0 && splittedCodeFences.map(([_, before, startBlock, codeBlock, endBlock, after]) => {
-
-    const escapedBefore = escapeCodeBlocks(before) || escapeString(before);
-    const escapedAfter = escapeCodeBlocks(after) || escapeString(after);
-    const escapedCodeBlock = startBlock.includes("```md") || startBlock.includes("```markdown")
-      ? escapeMarkdown(codeBlock)
-      : codeBlock;
-
-    return `${escapedBefore}${startBlock}${escapedCodeBlock}${endBlock}${escapedAfter}`;
-
-  }).join("");
+  return result + escapeText(text.slice(lastIndex));
 
 }
 
+export function escapeCodeSpans(text: string): string {
+  const codeSpanRegex = /(`+)[\s\S]*?\1/g;
+  return escapeOutside(text, codeSpanRegex, escapeString, ([codeSpan]) => codeSpan);
+}
+
+export function escapeCodeFences(text: string): string {
+  const codeFenceRegex = /^([\t ]*```(\w*)[^\n]*\n)([\s\S]*?)(^[\t ]*```)/gm;
+  return escapeOutside(text, codeFenceRegex, escapeCodeSpans, ([_, startFence, language, code, endFence]) => {
+    const escapedCode = language === "md" || language === "markdown"
+      ? escapeMarkdown(code)
+      : code;
+    return `${startFence}${escapedCode}${endFence}`;
+  });
+}
 
 export function escapeMarkdown(text: string): string {
-  return escapeCodeFences(text) || escapeCodeBlocks(text) || escapeString(text);
+  return escapeCodeFences(text);
 }
