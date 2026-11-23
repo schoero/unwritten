@@ -55,7 +55,12 @@ import {
 } from "unwritten:typeguards/entities";
 import { assert } from "unwritten:utils/general.js";
 
-import type { Entity, ExportableEntity, LinkableEntity } from "unwritten:interpreter:type-definitions/entities";
+import type {
+  Entity,
+  ExportableEntity,
+  ExportableEntityKinds,
+  LinkableEntity
+} from "unwritten:interpreter:type-definitions/entities";
 import type { MarkupRenderContext } from "unwritten:renderer:markup/types-definitions/markup";
 import type { ListNode } from "unwritten:renderer:markup/types-definitions/nodes";
 import type {
@@ -174,24 +179,17 @@ export function createTableOfContents(ctx: MarkupRenderContext, entities: Export
 
   const tableOfContents: ConvertedCategoryForTableOfContents[] = [];
 
-  for(const entity of entities){
+  for(const entitiesOfKind of groupEntitiesByKind(entities)){
 
-    const categoryName = renderCategoryName(ctx, entities);
-    const existingCategory = tableOfContents.find(category => category[0] === categoryName);
+    const categoryName = renderCategoryName(ctx, entitiesOfKind);
+    const convertedEntities = entitiesOfKind.map(entity => convertEntityForTableOfContents(ctx, entity));
 
-    if(existingCategory === undefined){
-      tableOfContents.push(
-        [
-          categoryName,
-          createListNode()
-        ]
-      );
-    }
-
-    const category = tableOfContents.find(category => category[0] === categoryName)!;
-    const convertedEntity = convertEntityForTableOfContents(ctx, entity);
-
-    category[1].children.push(convertedEntity);
+    tableOfContents.push(
+      [
+        categoryName,
+        createListNode(...convertedEntities)
+      ]
+    );
 
   }
 
@@ -204,32 +202,39 @@ export function createDocumentation(ctx: MarkupRenderContext, entities: Exportab
 
   const documentation: ConvertedCategoryForDocumentation[] = [];
 
-  for(const entity of entities){
+  for(const entitiesOfKind of groupEntitiesByKind(entities)){
 
-    const sectionName = getSectionType(pluralizeEntityKind(entity.kind));
+    const kind = entitiesOfKind[0].kind;
+    const sectionName = getSectionType(pluralizeEntityKind(kind));
 
-    assert(sectionName, `No section name found for entity kind: ${entity.kind}`);
+    assert(sectionName, `No section name found for entity kind: ${kind}`);
 
-    const categoryName = renderCategoryName(ctx, entities);
+    const categoryName = renderCategoryName(ctx, entitiesOfKind);
     const categoryAnchor = registerAnonymousAnchor(ctx, categoryName);
-    const existingCategory = documentation.find(section => section.type === sectionName);
+    const convertedEntities = entitiesOfKind.map(entity => convertEntityForDocumentation(ctx, entity));
 
-    if(existingCategory === undefined){
-      documentation.push(
-        createSectionNode(
-          sectionName,
-          createTitleNode(categoryName, categoryAnchor)
-        )
-      );
-    }
-
-    const section = documentation.find(section => section.title!.title === categoryName)!;
-    const convertedEntity = convertEntityForDocumentation(ctx, entity);
-
-    section.title!.children.push(convertedEntity);
+    documentation.push(
+      createSectionNode(
+        sectionName,
+        createTitleNode(categoryName, categoryAnchor, ...convertedEntities)
+      )
+    );
 
   }
 
   return documentation;
+
+}
+
+
+function groupEntitiesByKind(entities: ExportableEntity[]): ExportableEntity[][] {
+
+  const groups = entities.reduce((groups, entity) => {
+    const group = groups.get(entity.kind) ?? [];
+    group.push(entity);
+    return groups.set(entity.kind, group);
+  }, new Map<ExportableEntityKinds, ExportableEntity[]>());
+
+  return [...groups.values()];
 
 }
