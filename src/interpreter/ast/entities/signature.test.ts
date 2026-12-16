@@ -1,15 +1,14 @@
 import { expect, it } from "vitest";
 
-import { createClassEntity, createFunctionEntity } from "unwritten:interpreter:ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
 import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
 import { isJSDocText } from "unwritten:typeguards/jsdoc";
 import { assert } from "unwritten:utils/general";
+import { getEntities, getEntity, resolveType } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
-
-import { createInterfaceEntity } from "./interface";
 
 
 scope("Interpreter", "Signature", () => {
@@ -22,10 +21,10 @@ scope("Interpreter", "Signature", () => {
       }
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "functionSymbol")!;
-    const exportedFunction = createFunctionEntity(ctx, symbol);
+    const exportedFunction = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Function);
 
     it("should be able to parse a signature", () => {
       expect(exportedFunction.kind).toBe(EntityKind.Function);
@@ -47,10 +46,10 @@ scope("Interpreter", "Signature", () => {
       }
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "functionSymbol")!;
-    const exportedFunction = createFunctionEntity(ctx, symbol);
+    const exportedFunction = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Function);
 
     it("should have one signature", () => {
       expect(exportedFunction.signatures).toHaveLength(1);
@@ -62,14 +61,20 @@ scope("Interpreter", "Signature", () => {
 
     it("should have a matching description", () => {
       expect(exportedFunction.signatures[0].description).toHaveLength(1);
-      assert(isJSDocText(exportedFunction.signatures[0].description![0]));
-      expect(exportedFunction.signatures[0].description![0].text).toBe("Function description");
+      {
+        const jsdocText = exportedFunction.signatures[0].description![0];
+        assert(isJSDocText(jsdocText));
+        expect(jsdocText.text).toBe("Function description");
+      }
     });
 
     it("should have a matching example", () => {
       expect(exportedFunction.signatures[0].example).toHaveLength(1);
-      assert(isJSDocText(exportedFunction.signatures[0].example![0].content[0]));
-      expect(exportedFunction.signatures[0].example![0].content[0].text).toBe("Function example");
+      {
+        const jsdocText = exportedFunction.signatures[0].example![0].content[0];
+        assert(isJSDocText(jsdocText));
+        expect(jsdocText.text).toBe("Function example");
+      }
     });
 
     it("should have a matching position", () => {
@@ -99,12 +104,12 @@ scope("Interpreter", "Signature", () => {
       }
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const functionSymbol = exportedSymbols.find(s => s.name === "functionSymbol")!;
     const interfaceSymbol = exportedSymbols.find(s => s.name === "InterfaceSymbol")!;
-    const exportedFunction = createFunctionEntity(ctx, functionSymbol);
-    const exportedInterface = createInterfaceEntity(ctx, interfaceSymbol);
+    const exportedFunction = getEntity(model, getSymbolId(ctx, functionSymbol), EntityKind.Function);
+    const exportedInterface = getEntity(model, getSymbolId(ctx, interfaceSymbol), EntityKind.Interface);
 
     it("should be able to handle all kinds of signatures", () => {
       expect(exportedFunction.signatures).toHaveLength(1);
@@ -143,19 +148,42 @@ scope("Interpreter", "Signature", () => {
       }
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "functionSymbol")!;
-    const exportedFunction = createFunctionEntity(ctx, symbol);
+    const exportedFunction = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Function);
 
     it("should be able to handle type parameters", () => {
       expect(exportedFunction.signatures[0].typeParameters).toHaveLength(1);
     });
 
     it("should link the function parameter to the type parameter", () => {
-      assert(exportedFunction.signatures[0].parameters![0].type.kind === TypeKind.TypeReference);
-      assert(exportedFunction.signatures[0].parameters![0].type.type?.kind === TypeKind.TypeParameter);
-      expect(exportedFunction.signatures[0].parameters![0].type.target!).toEqual(exportedFunction.signatures[0].typeParameters![0]);
+      const parameter = getEntity(model, exportedFunction.signatures[0].parameters![0], EntityKind.Parameter);
+      assert(parameter.type.kind === TypeKind.TypeReference);
+      expect(resolveType(model, parameter.type).kind).toBe(TypeKind.TypeParameter);
+      expect(parameter.type.target).toBe(exportedFunction.signatures[0].typeParameters![0]);
+    });
+
+  }
+
+  {
+
+    const testFileContent = ts`
+      export function functionSymbol<T>(T: T): T {
+        return T;
+      }
+    `;
+
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
+
+    const symbol = exportedSymbols.find(s => s.name === "functionSymbol")!;
+    const exportedFunction = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Function);
+
+    it("should keep the parameter when it shares its name and symbol with a type parameter", () => {
+      const [signature] = exportedFunction.signatures;
+      const parameter = getEntity(model, signature.parameters![0], EntityKind.Parameter);
+      expect(parameter.name).toBe("T");
+      expect(signature.typeParameters).toHaveLength(0);
     });
 
   }
@@ -171,15 +199,17 @@ scope("Interpreter", "Signature", () => {
       }
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Class")!;
-    const exportedClass = createClassEntity(ctx, symbol);
+    const exportedClass = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Class);
 
-    const publicMethod = exportedClass.methods.find(m => m.name === "publicMethod")!;
-    const privateMethod = exportedClass.methods.find(m => m.name === "privateMethod")!;
-    const staticMethod = exportedClass.methods.find(m => m.name === "staticMethod")!;
-    const privateStaticMethod = exportedClass.methods.find(m => m.name === "privateStaticMethod")!;
+    const methods = getEntities(model, exportedClass.methods, EntityKind.Method);
+
+    const publicMethod = methods.find(m => m.name === "publicMethod")!;
+    const privateMethod = methods.find(m => m.name === "privateMethod")!;
+    const staticMethod = methods.find(m => m.name === "staticMethod")!;
+    const privateStaticMethod = methods.find(m => m.name === "privateStaticMethod")!;
 
     it("should support modifiers", () => {
       expect(publicMethod.signatures.find(signature => signature.name === "publicMethod")!.modifiers).toContain("public");
@@ -200,10 +230,10 @@ scope("Interpreter", "Signature", () => {
       }
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "test")!;
-    const exportedFunction = createFunctionEntity(ctx, symbol);
+    const exportedFunction = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Function);
 
     it("should return the declared type if available", () => {
       assert(exportedFunction.signatures[0].returnType.kind === TypeKind.TypeReference);

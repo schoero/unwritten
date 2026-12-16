@@ -5,14 +5,15 @@ import {
   isCallSignatureDeclaration,
   isConstructSignatureDeclaration,
   isFunctionLikeDeclaration,
-  isMethodSignatureDeclaration
+  isGetterDeclaration,
+  isMethodSignatureDeclaration,
+  isSetterDeclaration
 } from "unwritten:interpreter:typeguards/declarations";
 import { functionOverloadDeclarationFilter } from "unwritten:interpreter:utils/filter";
 import { EntityKind } from "unwritten:interpreter/enums/entity.js";
-import { withCachedEntity, withLockedSymbol } from "unwritten:interpreter/utils/ts";
 import { assert } from "unwritten:utils/general";
 
-import type { Symbol } from "typescript";
+import type { Declaration, Symbol } from "typescript";
 
 import type {
   FunctionLikeEntityKinds,
@@ -21,12 +22,13 @@ import type {
 import type { InterpreterContext } from "unwritten:type-definitions/context";
 
 
-export const createFunctionLikeEntity = <Kind extends FunctionLikeEntityKinds>(ctx: InterpreterContext, symbol: Symbol, kind: Kind): InferFunctionLikeEntityKind<Kind> => withCachedEntity(ctx, symbol, () => withLockedSymbol(ctx, symbol, () => {
+export function createFunctionLikeEntity<Kind extends FunctionLikeEntityKinds>(ctx: InterpreterContext, symbol: Symbol, kind: Kind): InferFunctionLikeEntityKind<Kind> {
 
-  const declarations = symbol.declarations?.flatMap(declaration => isFunctionLikeDeclaration(ctx, declaration) ||
+  const declarations = symbol.declarations?.flatMap(declaration => (isFunctionLikeDeclaration(ctx, declaration) ||
     isCallSignatureDeclaration(ctx, declaration) ||
     isConstructSignatureDeclaration(ctx, declaration) ||
-    isMethodSignatureDeclaration(ctx, declaration)
+    isMethodSignatureDeclaration(ctx, declaration)) &&
+    isDeclarationOfKind(ctx, declaration, kind)
     ? declaration
     : []);
 
@@ -48,7 +50,20 @@ export const createFunctionLikeEntity = <Kind extends FunctionLikeEntityKinds>(c
     symbolId
   };
 
-}));
+}
+
+
+// A getter and a setter with the same name share one symbol, so each part only takes its own declarations.
+function isDeclarationOfKind(ctx: InterpreterContext, declaration: Declaration, kind: FunctionLikeEntityKinds): boolean {
+  switch (kind){
+    case EntityKind.Getter:
+      return isGetterDeclaration(ctx, declaration);
+    case EntityKind.Setter:
+      return isSetterDeclaration(ctx, declaration);
+    default:
+      return !isGetterDeclaration(ctx, declaration) && !isSetterDeclaration(ctx, declaration);
+  }
+}
 
 const signatureKindMap = {
   [EntityKind.Constructor]: EntityKind.ConstructSignature,

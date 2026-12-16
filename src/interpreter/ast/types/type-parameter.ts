@@ -1,6 +1,5 @@
 import { getSymbolIdByType, getTypeId } from "unwritten:interpreter:ast/shared/id";
 import { getNameByType } from "unwritten:interpreter:ast/shared/name";
-import { withLockedType } from "unwritten:interpreter:utils/ts";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 
 import { getTypeByType } from "../type";
@@ -11,7 +10,7 @@ import type { TypeParameterType } from "unwritten:interpreter:type-definitions/t
 import type { InterpreterContext } from "unwritten:type-definitions/context";
 
 
-export const createTypeParameterType = (ctx: InterpreterContext, type: TypeParameter): TypeParameterType => withLockedType(ctx, type, () => {
+export function createTypeParameterType(ctx: InterpreterContext, type: TypeParameter): TypeParameterType {
 
   const tsConstraint = type.getConstraint();
   const constraint = tsConstraint && getTypeByType(ctx, tsConstraint);
@@ -28,4 +27,4 @@ export const createTypeParameterType = (ctx: InterpreterContext, type: TypeParam
     typeId
   };
 
-});
+}

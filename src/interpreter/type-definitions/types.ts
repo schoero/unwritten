@@ -1,34 +1,18 @@
-import type {
-  Entity,
-  GetterEntity,
-  MethodEntity,
-  PropertyEntity,
-  SetterEntity,
-  SignatureEntity,
-  TupleMemberEntity,
-  TypeParameterEntity
-} from "unwritten:interpreter:type-definitions/entities";
-import type { Modifiers, Position } from "unwritten:interpreter:type-definitions/shared";
+import type { SignatureEntity, TupleMemberEntity } from "unwritten:interpreter:type-definitions/entities";
+import type { Modifiers, Position, SymbolId, TypeId } from "unwritten:interpreter:type-definitions/shared";
 import type { TypeKind } from "unwritten:interpreter/enums/type";
 
-import type { ID, Name } from "./jsdoc";
+import type { Name } from "./jsdoc";
 
 
 type TypeBase<Kind extends TypeKind> = {
   kind: Kind;
-  typeId: ID;
-};
-
-export type ResolvedType = Type & {
-  brand: "resolved";
-};
-export type DeclaredType = Type & {
-  brand: "declared";
+  typeId: TypeId;
 };
 
 export type Type =
+  | AnonymousTypeReferenceType
   | ArrayType
-  | CircularType
   | ConditionalType
   | ExpressionType
   | FunctionType
@@ -40,6 +24,7 @@ export type Type =
   | ObjectLikeTypes
   | PrimitiveType
   | TemplateLiteralType
+  | TruncatedType
   | TupleType
   | TypeParameterType
   | TypeQueryType
@@ -47,14 +32,27 @@ export type Type =
   | UnionType
   | UnresolvedType;
 
+export type ReferenceType =
+  | AnonymousTypeReferenceType
+  | TruncatedType
+  | TypeReferenceType;
+
+/** The types a model stores. A stored type is never a reference, so resolving a reference takes one lookup. */
+export type StoredType = Exclude<Type, ReferenceType>;
+
 export type MultilineType =
+  | ArrayType
   | ClassType
+  | ConditionalType
   | FunctionType
+  | IndexedAccessType
   | InterfaceType
   | IntersectionType
+  | MappedType
   | ObjectLiteralType
   | ObjectType
   | TupleType
+  | TypeLiteralType
   | UnionType;
 
 export type PrimitiveTypeKind =
@@ -167,17 +165,16 @@ export interface BigIntLiteralType extends LiteralTypeBase<TypeKind.BigIntLitera
 }
 
 export interface ObjectLikeTypeBase<Kind extends ObjectLikeTypeKind> extends TypeBase<Kind> {
+  accessors: SymbolId[];
   callSignatures: SignatureEntity[];
   constructSignatures: SignatureEntity[];
-  events: PropertyEntity[];
-  getters: GetterEntity[];
+  events: SymbolId[];
   isThis: boolean;
-  methods: MethodEntity[];
-  properties: PropertyEntity[];
-  setters: SetterEntity[];
+  methods: SymbolId[];
+  properties: SymbolId[];
   name?: Name;
   position?: Position;
-  symbolId?: ID;
+  symbolId?: SymbolId;
 }
 
 export interface ObjectType extends ObjectLikeTypeBase<TypeKind.Object> {
@@ -186,11 +183,26 @@ export interface ObjectType extends ObjectLikeTypeBase<TypeKind.Object> {
 export interface ObjectLiteralType extends ObjectLikeTypeBase<TypeKind.ObjectLiteral> {
 }
 
+/** A named type: what the user wrote, or a checker type that has an alias, a class, an interface, an enum or a type parameter as its origin. */
 export interface TypeReferenceType extends TypeBase<TypeKind.TypeReference> {
-  name?: Name;
+  name: Name;
   position?: Position;
-  target?: Entity;
-  type?: Type;
+  /** Absent when the name doesn't resolve to an entity of the project, for example a library type. */
+  target?: SymbolId;
+  typeArguments?: Type[];
+}
+
+/** A type without a name of its own, stored in the types of the model. */
+export interface AnonymousTypeReferenceType {
+  kind: TypeKind.AnonymousTypeReference;
+  typeId: TypeId;
+}
+
+/** A type that was not built because it keeps creating new instantiations of the same generic. */
+export interface TruncatedType {
+  kind: TypeKind.Truncated;
+  name?: Name;
+  target?: SymbolId;
   typeArguments?: Type[];
 }
 
@@ -204,17 +216,10 @@ export interface ExpressionType extends TypeBase<TypeKind.Expression> {
 }
 
 export interface TypeQueryType extends TypeBase<TypeKind.TypeQuery> {
-  type: Type;
   name?: Name;
   position?: Position;
-  target?: Entity;
+  target?: SymbolId;
   typeArguments?: Type[];
-}
-
-export interface TemplateLiteralEntity extends TypeBase<TypeKind.TemplateLiteral> {
-  spans: string[];
-  types: Type[];
-  head?: string;
 }
 
 export interface ArrayType extends TypeBase<TypeKind.Array> {
@@ -227,18 +232,11 @@ export interface TupleType extends TypeBase<TypeKind.Tuple> {
   position?: Position;
 }
 
-/** Circular types are used as links to previous symbols for circular references. */
-export interface CircularType extends TypeBase<TypeKind.Circular> {
-  name?: Name;
-  position?: Position;
-  symbolId?: ID;
-}
-
 /** The unresolved type will be used if a type cannot be parsed, or it is excluded from parsing. */
 export interface UnresolvedType extends TypeBase<TypeKind.Unresolved> {
   name?: Name;
   position?: Position;
-  symbolId?: ID;
+  symbolId?: SymbolId;
   typeArguments?: Type[];
 }
 
@@ -247,7 +245,6 @@ export interface FunctionType extends TypeBase<TypeKind.Function> {
 }
 
 export interface ClassType extends ObjectLikeTypeBase<TypeKind.Class> {
-  events: PropertyEntity[];
   modifiers: Modifiers[];
   name: Name;
   position: Position;
@@ -273,13 +270,13 @@ export interface TypeLiteralType extends ObjectLikeTypeBase<TypeKind.TypeLiteral
 export interface TypeParameterType extends TypeBase<TypeKind.TypeParameter> {
   name: Name;
   constraint?: Type;
+  symbolId?: SymbolId;
 }
 
 export interface MappedType extends TypeBase<TypeKind.Mapped> {
   optional: boolean;
   readonly: boolean;
-  type: Type;
-  typeParameter: TypeParameterEntity;
+  typeParameter: SymbolId;
   position?: Position;
   valueType?: Type;
 }
@@ -293,7 +290,7 @@ export interface ConditionalType extends TypeBase<TypeKind.Conditional> {
 
 export interface InterfaceType extends ObjectLikeTypeBase<TypeKind.Interface> {
   name: Name;
-  typeParameters?: TypeParameterEntity[];
+  typeParameters?: SymbolId[];
 }
 
 export interface IndexedAccessType extends TypeBase<TypeKind.IndexedAccess> {

@@ -1,11 +1,10 @@
-import { getSymbolId, getTypeId } from "unwritten:interpreter:ast/shared/id";
+import { getTypeId } from "unwritten:interpreter:ast/shared/id";
 import { getNameByDeclaration, getNameByTypeNode } from "unwritten:interpreter:ast/shared/name";
 import { getPositionByNode, getPositionByType } from "unwritten:interpreter:ast/shared/position";
 import { isNamedTupleMember, isTupleTypeReferenceType } from "unwritten:interpreter:typeguards/types";
 import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import { isOptionalTypeNode, isRestTypeNode } from "unwritten:interpreter/typeguards/type-nodes";
-import { withCachedType } from "unwritten:interpreter/utils/ts";
 import { assert } from "unwritten:utils:general";
 
 import { getTypeByType, getTypeByTypeNode } from "../type";
@@ -17,41 +16,36 @@ import type { TupleType } from "unwritten:interpreter:type-definitions/types";
 import type { InterpreterContext } from "unwritten:type-definitions/context";
 
 
-export const createTupleTypeByTypeReference = (ctx: InterpreterContext, typeReference: TupleTypeReference): TupleType => withCachedType(ctx, typeReference, () => {
+export function createTupleTypeByTypeReference(ctx: InterpreterContext, typeReference: TupleTypeReference): TupleType {
 
   const { ts } = ctx.dependencies;
 
   const tupleType = typeReference.target;
 
-  const members = typeReference.typeArguments?.map((typeArgument, index) => {
+  const members = ctx.checker.getTypeArguments(typeReference).map((typeArgument, index): TupleMemberEntity => {
 
     const type = getTypeByType(ctx, typeArgument);
-
-    const symbolId = typeArgument.symbol && getSymbolId(ctx, typeArgument.symbol);
-    const typeId = getTypeId(ctx, typeArgument);
-    const elementFlag = typeReference.target.elementFlags[index];
+    const elementFlag = tupleType.elementFlags[index];
 
     const optional = (elementFlag && elementFlag & ts.ElementFlags.Optional) !== 0;
-
     const rest = (elementFlag && elementFlag & ts.ElementFlags.Rest) !== 0;
-    const labelDeclaration = typeReference.target.labeledElementDeclarations?.[index];
+
+    const labelDeclaration = tupleType.labeledElementDeclarations?.[index];
     const name = labelDeclaration && getNameByDeclaration(ctx, labelDeclaration);
     const kind = EntityKind.TupleMember;
 
-    return <TupleMemberEntity>{
+    return {
       kind,
       name,
       optional,
       rest,
-      symbolId,
-      type,
-      typeId
+      type
     };
 
-  }) ?? [];
+  });
 
   const position = getPositionByType(ctx, tupleType);
-  const typeId = getTypeId(ctx, tupleType);
+  const typeId = getTypeId(ctx, typeReference);
   const kind = TypeKind.Tuple;
 
   return {
@@ -61,7 +55,7 @@ export const createTupleTypeByTypeReference = (ctx: InterpreterContext, typeRefe
     typeId
   };
 
-});
+}
 
 
 export function createTupleByTupleTypeNode(ctx: InterpreterContext, typeNode: TupleTypeNode): TupleType {
@@ -84,7 +78,7 @@ export function createTupleByTupleTypeNode(ctx: InterpreterContext, typeNode: Tu
 }
 
 
-function createTupleTypeMemberByTypeNode(ctx: InterpreterContext, typeNode: NamedTupleMember | TypeNode) {
+function createTupleTypeMemberByTypeNode(ctx: InterpreterContext, typeNode: NamedTupleMember | TypeNode): TupleMemberEntity {
 
   const name = isNamedTupleMember(ctx, typeNode)
     ? getNameByTypeNode(ctx, typeNode.name)
@@ -95,7 +89,7 @@ function createTupleTypeMemberByTypeNode(ctx: InterpreterContext, typeNode: Name
   const rest = isRestTypeNode(ctx, typeNode);
   const kind = EntityKind.TupleMember;
 
-  return <TupleMemberEntity>{
+  return {
     kind,
     name,
     optional,

@@ -1,157 +1,133 @@
 import { EntityKind } from "unwritten:interpreter/enums/entity";
-import { TypeKind } from "unwritten:interpreter/enums/type";
-import { isSignatureEntity } from "unwritten:typeguards/entities";
-import { isInterfaceType } from "unwritten:typeguards/types";
+import { isInterfaceType, isObjectType } from "unwritten:typeguards/types";
+import { getEntities, getEntity, resolveType } from "unwritten:utils/model";
 
 import type {
+  AccessorEntity,
   ClassEntity,
   ConstructorEntity,
-  GetterEntity,
   InterfaceEntity,
   MergedInterfaceEntity,
   MethodEntity,
   PropertyEntity,
-  SetterEntity
+  SignatureEntity
 } from "unwritten:interpreter:type-definitions/entities";
+import type { Name } from "unwritten:interpreter:type-definitions/jsdoc";
+import type { Model } from "unwritten:interpreter:type-definitions/model";
+import type { SymbolId } from "unwritten:interpreter:type-definitions/shared";
+import type { ObjectLikeTypes, Type } from "unwritten:interpreter:type-definitions/types";
 
 
-type EntityKeys = "events" | "getters" | "methods" | "properties" | "setters";
-type EntityMap = {
-  [Key in EntityKeys]: Key extends "events" | "properties"
-    ? PropertyEntity
-    : Key extends "getters"
-      ? GetterEntity
-      : Key extends "setters"
-        ? SetterEntity
-        : Key extends "methods"
-          ? MethodEntity
-          : never;
-};
+type ClassMemberKey = "accessors" | "events" | "methods" | "properties";
 
 
-export function extendClassEntityConstructorsWithHeritage(classEntity: ClassEntity): ConstructorEntity | undefined {
+export function extendClassEntityConstructorsWithHeritage(model: Model, classEntity: ClassEntity): ConstructorEntity | undefined {
 
   if(classEntity.ctor){
-    return classEntity.ctor;
+    return getEntity(model, classEntity.ctor, EntityKind.Constructor);
   }
 
-  if(classEntity.heritage?.staticType.kind === TypeKind.Object){
+  const staticType = classEntity.heritage && resolveType(model, classEntity.heritage.staticType);
 
-    if(classEntity.heritage.staticType.constructSignatures.length === 1 &&
-      classEntity.heritage.staticType.constructSignatures[0].parameters === undefined){
-      return;
-    }
-
-    const constructorEntity: ConstructorEntity = {
-      kind: EntityKind.Constructor,
-      name: classEntity.heritage.staticType.constructSignatures[0].name,
-      signatures: classEntity.heritage.staticType.constructSignatures,
-      symbolId: classEntity.heritage.staticType.constructSignatures[0].symbolId
-    };
-
-    return constructorEntity;
-
+  if(!staticType || !isObjectType(staticType)){
+    return;
   }
 
-}
+  // Implicit construct signatures have no declaration, so there is no constructor to document.
+  const declaredSignature = staticType.constructSignatures.find(signature => signature.symbolId !== undefined);
 
+  if(declaredSignature?.symbolId === undefined){
+    return;
+  }
 
-export function extendClassEntityEntitiesWithHeritage<
-  Key extends EntityKeys, Entity extends EntityMap[Key]
->(classEntity: ClassEntity, key: Key): Entity[] {
-
-  const instanceEntities = classEntity.heritage?.instanceType.kind === TypeKind.Object ? classEntity.heritage.instanceType[key] as Entity[] : [] as Entity[];
-  const staticEntities = classEntity.heritage?.staticType.kind === TypeKind.Object ? classEntity.heritage.staticType[key] as Entity[] : [] as Entity[];
-
-  const fromHeritages = [...instanceEntities, ...staticEntities].reduce<{
-    [key: string]: Entity;
-  }>((result, entity) => {
-    result[entity.name ?? key] = entity;
-    return result;
-  }, {});
-
-  const entities = (classEntity[key] as Entity[]).reduce<{
-    [key: string]: Entity;
-  }>((result, entity) => {
-    result[entity.name ?? key] = entity;
-    return result;
-  }, {});
-
-  return Object.values({
-    ...fromHeritages,
-    ...entities
-  });
+  return {
+    kind: EntityKind.Constructor,
+    name: declaredSignature.name,
+    signatures: staticType.constructSignatures,
+    symbolId: declaredSignature.symbolId
+  };
 
 }
 
 
-export function extendInterfaceEntityPropertiesWithHeritage(interfaceEntity: InterfaceEntity | MergedInterfaceEntity, key: "events" | "properties" = "properties"): PropertyEntity[] {
+export function extendClassEntityPropertiesWithHeritage(model: Model, classEntity: ClassEntity, key: "events" | "properties"): PropertyEntity[] {
+  return mergeByName(
+    getEntities(model, getHeritageMemberIds(model, classEntity, key), EntityKind.Property),
+    getEntities(model, classEntity[key], EntityKind.Property),
+    key
+  );
+}
 
-  const fromHeritages = interfaceEntity.heritage?.reduce<{ [key: string]: PropertyEntity; }>((result, heritage) => {
-    if(!isInterfaceType(heritage.instanceType)){
-      return result;
-    }
-    heritage.instanceType[key].forEach(
-      property => {
-        result[property.name] = property;
-      }
-    );
-    return result;
-  }, {});
 
-  const properties = interfaceEntity[key].reduce<{
-    [key: string]: PropertyEntity;
-  }>((result, property) => {
-    result[property.name] = property;
-    return result;
-  }, {});
+export function extendClassEntityMethodsWithHeritage(model: Model, classEntity: ClassEntity): MethodEntity[] {
+  return mergeByName(
+    getEntities(model, getHeritageMemberIds(model, classEntity, "methods"), EntityKind.Method),
+    getEntities(model, classEntity.methods, EntityKind.Method),
+    "methods"
+  );
+}
 
-  return Object.values({
-    ...fromHeritages,
-    ...properties
-  });
+
+export function extendClassEntityAccessorsWithHeritage(model: Model, classEntity: ClassEntity): AccessorEntity[] {
+  return mergeByName(
+    getEntities(model, getHeritageMemberIds(model, classEntity, "accessors"), EntityKind.Accessor),
+    getEntities(model, classEntity.accessors, EntityKind.Accessor),
+    "accessors"
+  );
+}
+
+
+export function extendInterfaceEntityPropertiesWithHeritage(model: Model, interfaceEntity: InterfaceEntity | MergedInterfaceEntity, key: "events" | "properties" = "properties"): PropertyEntity[] {
+
+  const fromHeritages = interfaceEntity.heritage?.flatMap(heritage => {
+    const instanceType = getInterfaceType(model, heritage.instanceType);
+    return instanceType ? getEntities(model, instanceType[key], EntityKind.Property) : [];
+  }) ?? [];
+
+  const properties = getEntities(model, interfaceEntity[key], EntityKind.Property);
+
+  const byName = new Map<string, PropertyEntity>();
+
+  for(const property of [...fromHeritages, ...properties]){
+    byName.set(property.name, property);
+  }
+
+  return [...byName.values()];
 
 }
 
-type SignatureKeys =
+type SignatureKey =
   | "callSignatures"
   | "constructSignatures"
   | "getterSignatures"
   | "methodSignatures"
   | "setterSignatures";
 
-export function extendInterfaceEntitySignaturesWithHeritage<Key extends SignatureKeys>(interfaceEntity: InterfaceEntity | MergedInterfaceEntity, key: Key): InterfaceEntity[Key] {
-
-  const map = {
-    callSignatures: "callSignatures",
-    constructSignatures: "constructSignatures",
-    getterSignatures: "getters",
-    methodSignatures: "methods",
-    setterSignatures: "setters"
-  } as const;
+export function extendInterfaceEntitySignaturesWithHeritage(model: Model, interfaceEntity: InterfaceEntity | MergedInterfaceEntity, key: SignatureKey): SignatureEntity[] {
 
   const fromHeritages = interfaceEntity.heritage?.reduceRight<{
-    [MapKey in keyof typeof map as string]: InterfaceEntity[MapKey];
+    [name: string]: SignatureEntity[];
   }>((result, heritage) => {
-    if(!isInterfaceType(heritage.instanceType)){
+
+    const instanceType = getInterfaceType(model, heritage.instanceType);
+
+    if(!instanceType){
       return result;
     }
-    heritage.instanceType[map[key]].forEach(
-      entity => {
-        if(isSignatureEntity(entity)){
 
-          result[entity.name ?? key] ??= [];
-          result[entity.name ?? key].push(entity);
-        } else {
-          result[entity.name!] = entity.signatures;
-        }
+    getInheritedSignatures(model, instanceType, key).forEach(
+      ([name, signatures]) => {
+        result[name ?? key] ??= [];
+        result[name ?? key].push(...signatures);
       }
     );
+
     return result;
+
   }, Object.create(null));
 
   const groupedSignatures = interfaceEntity[key].reduceRight<{
-    [key: string]: InterfaceEntity[Key];
+    [name: string]: SignatureEntity[];
   }>((result, signatureEntity) => {
     result[signatureEntity.name ?? key] ??= [];
     result[signatureEntity.name ?? key].push(signatureEntity);
@@ -162,5 +138,64 @@ export function extendInterfaceEntitySignaturesWithHeritage<Key extends Signatur
     ...fromHeritages,
     ...groupedSignatures
   }).flat();
+
+}
+
+
+function getInterfaceType(model: Model, type: Type) {
+  const resolvedType = resolveType(model, type);
+  return isInterfaceType(resolvedType) ? resolvedType : undefined;
+}
+
+
+// An interface type holds the inherited members as entities, an interface declaration holds them as signatures.
+function getInheritedSignatures(model: Model, objectType: ObjectLikeTypes, key: SignatureKey): [name: string | undefined, signatures: SignatureEntity[]][] {
+
+  switch (key){
+    case "callSignatures":
+      return objectType.callSignatures.map(signature => [signature.name, [signature]]);
+    case "constructSignatures":
+      return objectType.constructSignatures.map(signature => [signature.name, [signature]]);
+    case "methodSignatures":
+      return getEntities(model, objectType.methods, EntityKind.Method)
+        .map(method => [method.name, method.signatures]);
+    case "getterSignatures":
+      return getAccessors(model, objectType.accessors)
+        .flatMap(accessor => accessor.getter ? [[accessor.name, accessor.getter.signatures]] : []);
+    case "setterSignatures":
+      return getAccessors(model, objectType.accessors)
+        .flatMap(accessor => accessor.setter ? [[accessor.name, accessor.setter.signatures]] : []);
+  }
+
+}
+
+
+function getAccessors(model: Model, ids: SymbolId[]): AccessorEntity[] {
+  return getEntities(model, ids, EntityKind.Accessor);
+}
+
+
+function getHeritageMemberIds(model: Model, classEntity: ClassEntity, key: ClassMemberKey): SymbolId[] {
+
+  const instanceType = classEntity.heritage && resolveType(model, classEntity.heritage.instanceType);
+  const staticType = classEntity.heritage && resolveType(model, classEntity.heritage.staticType);
+
+  return [
+    ...instanceType && isObjectType(instanceType) ? instanceType[key] : [],
+    ...staticType && isObjectType(staticType) ? staticType[key] : []
+  ];
+
+}
+
+
+function mergeByName<Entity extends { name?: Name; }>(inheritedEntities: Entity[], ownEntities: Entity[], fallbackName: string): Entity[] {
+
+  const byName = new Map<string, Entity>();
+
+  for(const entity of [...inheritedEntities, ...ownEntities]){
+    byName.set(entity.name ?? fallbackName, entity);
+  }
+
+  return [...byName.values()];
 
 }

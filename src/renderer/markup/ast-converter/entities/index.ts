@@ -1,4 +1,3 @@
-export * from "./circular";
 export * from "./class";
 export * from "./enum";
 export * from "./event";

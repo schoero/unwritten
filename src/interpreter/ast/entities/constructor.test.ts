@@ -1,12 +1,13 @@
 import { expect, it } from "vitest";
 
-import { createClassEntity } from "unwritten:interpreter:ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
 import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
 import { isJSDocText } from "unwritten:typeguards/jsdoc";
-import { isCircularType } from "unwritten:typeguards/types";
+import { isTypeReferenceType } from "unwritten:typeguards/types";
 import { assert } from "unwritten:utils/general";
+import { getEntity } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -24,35 +25,43 @@ scope("Interpreter", EntityKind.Getter, () => {
       }
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Class")!;
-    const exportedClass = createClassEntity(ctx, symbol);
+    const exportedClass = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Class);
 
     it("should have a constructor", () => {
       expect(exportedClass.ctor).toBeDefined();
     });
 
     it("should have only one signature", () => {
-      expect(exportedClass.ctor!.signatures).toHaveLength(1);
+      expect(getEntity(model, exportedClass.ctor!, EntityKind.Constructor).signatures).toHaveLength(1);
     });
 
 
     it("should have a matching description", () => {
-      expect(exportedClass.ctor!.signatures[0].description).toHaveLength(1);
-      assert(isJSDocText(exportedClass.ctor!.signatures[0].description![0]));
-      expect(exportedClass.ctor!.signatures[0].description![0].text).toBe("Constructor description");
+      expect(getEntity(model, exportedClass.ctor!, EntityKind.Constructor).signatures[0].description).toHaveLength(1);
+      {
+        const jsdocText = getEntity(model, exportedClass.ctor!, EntityKind.Constructor).signatures[0].description![0];
+        assert(isJSDocText(jsdocText));
+        expect(jsdocText.text).toBe("Constructor description");
+      }
     });
 
     it("should have a matching example", () => {
-      expect(exportedClass.ctor!.signatures[0].example).toHaveLength(1);
-      assert(isJSDocText(exportedClass.ctor!.signatures[0].example![0].content[0]));
-      expect(exportedClass.ctor!.signatures[0].example![0].content[0].text).toBe("Constructor example");
+      expect(getEntity(model, exportedClass.ctor!, EntityKind.Constructor).signatures[0].example).toHaveLength(1);
+      {
+        const jsdocText = getEntity(model, exportedClass.ctor!, EntityKind.Constructor).signatures[0].example![0].content[0];
+        assert(isJSDocText(jsdocText));
+        expect(jsdocText.text).toBe("Constructor example");
+      }
     });
 
     it("should return the instance type of the class", () => {
-      assert(isCircularType(exportedClass.ctor!.signatures[0].returnType));
-      expect(exportedClass.ctor!.signatures[0].returnType.typeId).toBe(exportedClass.typeId);
+      const { returnType } = getEntity(model, exportedClass.ctor!, EntityKind.Constructor).signatures[0];
+      assert(isTypeReferenceType(returnType));
+      expect(returnType.target).toBe(exportedClass.symbolId);
+      expect(returnType.typeId).toBe(exportedClass.typeId);
     });
 
   }
@@ -67,13 +76,13 @@ scope("Interpreter", EntityKind.Getter, () => {
       }
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Class")!;
-    const exportedClass = createClassEntity(ctx, symbol);
+    const exportedClass = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Class);
 
     it("should support multiple signatures", () => {
-      expect(exportedClass.ctor!.signatures).toHaveLength(2);
+      expect(getEntity(model, exportedClass.ctor!, EntityKind.Constructor).signatures).toHaveLength(2);
     });
 
   }

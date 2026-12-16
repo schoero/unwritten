@@ -25,6 +25,8 @@ export type ExportRegistry = Set<ID>;
 
 export type SourceFile = {
   _anonymousId: ID;
+  /** The anchor under which each id was registered first, so that lookups don't scan every anchor. */
+  anchorIds: Map<ID, AnchorID>;
   dst: FilePath;
   id: ID;
   links: Map<AnchorID, ID[][]>;
@@ -52,6 +54,7 @@ export function registerAnchor(ctx: MarkupRenderContext, name: Name, id: ID | ID
       .some(storedIds => storedIds.every(storedId => ids.includes(storedId)))
   ){
     ctx.currentFile.links.get(anchorId)!.push(ids);
+    indexAnchorIds(ctx.currentFile, anchorId, ids);
   }
 
   return { ids, name };
@@ -67,18 +70,22 @@ export function unregisterAnchor(ctx: MarkupRenderContext, id: ID | ID[]): void 
     return;
   }
 
-  const newIds = anchor.sourceFile.links.get(anchor.anchorId)![anchor.index]
+  const anchors = anchor.sourceFile.links.get(anchor.anchorId)!;
+
+  const newIds = anchors[anchor.index]
     .filter(storedId => !ids.includes(storedId));
 
   if(newIds.length === 0){
-    void anchor.sourceFile.links.get(anchor.anchorId)!.splice(anchor.index, 1);
+    void anchors.splice(anchor.index, 1);
   } else {
-    anchor.sourceFile.links.get(anchor.anchorId)![anchor.index] = newIds;
+    anchors[anchor.index] = newIds;
   }
 
-  if(ctx.currentFile.links.get(anchor.anchorId)!.length === 0){
-    void ctx.currentFile.links.delete(anchor.anchorId);
+  if(anchors.length === 0){
+    void anchor.sourceFile.links.delete(anchor.anchorId);
   }
+
+  ids.forEach(removedId => updateAnchorIdIndex(anchor.sourceFile, removedId));
 
 }
 
@@ -94,6 +101,7 @@ export function registerAnonymousAnchor(ctx: MarkupRenderContext, name: Name): A
   const ids = [id];
 
   ctx.currentFile.links.get(anchorId)!.push(ids);
+  indexAnchorIds(ctx.currentFile, anchorId, ids);
 
   return { ids, name };
 
@@ -163,6 +171,7 @@ export function createCurrentSourceFile(ctx: MarkupRenderContext, sourceFileEnti
 
   const sourceFile: SourceFile = {
     _anonymousId: MAX_ANONYMOUS_ID,
+    anchorIds: new Map(),
     dst: destination,
     id: sourceFileEntity.symbolId,
     links: new Map(),
@@ -188,25 +197,50 @@ export function setCurrentSourceFile(ctx: MarkupRenderContext, sourceFileEntity:
 
 }
 
+function indexAnchorIds(sourceFile: SourceFile, anchorId: AnchorID, ids: ID[]): void {
+  ids
+    .filter(id => !sourceFile.anchorIds.has(id))
+    .forEach(id => sourceFile.anchorIds.set(id, anchorId));
+}
+
+function updateAnchorIdIndex(sourceFile: SourceFile, id: ID): void {
+
+  sourceFile.anchorIds.delete(id);
+
+  for(const [anchorId, anchors] of sourceFile.links.entries()){
+    if(anchors.some(storedIds => storedIds.includes(id))){
+      sourceFile.anchorIds.set(id, anchorId);
+      return;
+    }
+  }
+
+}
+
+// Anchors in the current file come first, so that a link stays in the file when an entity is documented in several files.
 function findRegisteredAnchorData(ctx: MarkupRenderContext, id: ID | ID[]): undefined | { anchorId: AnchorID; index: number; sourceFile: SourceFile; } {
 
   const ids = Array.isArray(id) ? id : [id];
 
-  const fromCurrentSourceFile = ids.some(id => id <= -10);
+  const fromCurrentSourceFile = ids.some(id => id <= MAX_ANONYMOUS_ID);
 
-  for(const sourceFile of ctx.links){
+  const sourceFiles = fromCurrentSourceFile
+    ? [ctx.currentFile]
+    : [ctx.currentFile, ...ctx.links.filter(sourceFile => sourceFile.id !== ctx.currentFile.id)];
 
-    if(fromCurrentSourceFile && sourceFile.id !== ctx.currentFile.id){
-      continue;
-    }
+  for(const sourceFile of sourceFiles){
+    for(const id of ids){
 
-    for(const [anchorId, linkIds] of sourceFile.links.entries()){
-      const index = linkIds.findIndex(storedIds => storedIds.some(storedId => ids.includes(storedId)));
-      if(index !== -1){
-        return { anchorId, index, sourceFile };
+      const anchorId = sourceFile.anchorIds.get(id);
+
+      if(anchorId === undefined){
+        continue;
       }
-    }
 
+      const index = sourceFile.links.get(anchorId)!.findIndex(storedIds => storedIds.includes(id));
+
+      return { anchorId, index, sourceFile };
+
+    }
   }
 
 }

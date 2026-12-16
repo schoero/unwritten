@@ -1,9 +1,11 @@
 import { assert, expect, it } from "vitest";
 
-import { createTypeAliasEntity } from "unwritten:interpreter:ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
+import { getEntities, getEntity, getStoredType, resolveType } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -19,10 +21,10 @@ scope("Interpreter", TypeKind.Mapped, () => {
       };
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "MappedTypeLiteral")!;
-    const exportedTypeAlias = createTypeAliasEntity(ctx, symbol);
+    const exportedTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     it("should be able to parse mapped types", () => {
       expect(exportedTypeAlias.type.kind).toBe(TypeKind.Mapped);
@@ -36,26 +38,30 @@ scope("Interpreter", TypeKind.Mapped, () => {
 
     it("should the correct amount of properties", () => {
       assert(exportedTypeAlias.type.kind === TypeKind.Mapped);
-      assert(exportedTypeAlias.type.type.kind === TypeKind.TypeLiteral);
-      expect(exportedTypeAlias.type.type.properties).toHaveLength(2);
+      const mappedType = getStoredType(model, exportedTypeAlias.type.typeId);
+      assert(mappedType.kind === TypeKind.TypeLiteral);
+      expect(mappedType.properties).toHaveLength(2);
     });
 
     it("should have matching properties", () => {
       assert(exportedTypeAlias.type.kind === TypeKind.Mapped);
-      assert(exportedTypeAlias.type.type.kind === TypeKind.TypeLiteral);
-      expect(exportedTypeAlias.type.type.properties[0].type.kind).toBe(TypeKind.String);
-      expect(exportedTypeAlias.type.type.properties[0].name).toBe("A");
-      expect(exportedTypeAlias.type.type.properties[1].type.kind).toBe(TypeKind.String);
-      expect(exportedTypeAlias.type.type.properties[1].name).toBe("B");
+      const mappedType = getStoredType(model, exportedTypeAlias.type.typeId);
+      assert(mappedType.kind === TypeKind.TypeLiteral);
+      const [propertyA, propertyB] = mappedType.properties.map(id => getEntity(model, id, EntityKind.Property));
+      expect(propertyA.type.kind).toBe(TypeKind.String);
+      expect(propertyA.name).toBe("A");
+      expect(propertyB.type.kind).toBe(TypeKind.String);
+      expect(propertyB.name).toBe("B");
     });
 
     it("should have a correct type parameter", () => {
       assert(exportedTypeAlias.type.kind === TypeKind.Mapped);
 
-      expect(exportedTypeAlias.type.typeParameter.name).toBe("K");
-      expect(exportedTypeAlias.type.typeParameter.constraint).toBeDefined();
-      assert(exportedTypeAlias.type.typeParameter.constraint!.kind === TypeKind.Union);
-      expect(exportedTypeAlias.type.typeParameter.constraint.types).toHaveLength(2);
+      const typeParameter = getEntity(model, exportedTypeAlias.type.typeParameter, EntityKind.TypeParameter);
+      expect(typeParameter.name).toBe("K");
+      expect(typeParameter.constraint).toBeDefined();
+      assert(typeParameter.constraint!.kind === TypeKind.Union);
+      expect(typeParameter.constraint.types).toHaveLength(2);
     });
 
   }
@@ -68,10 +74,10 @@ scope("Interpreter", TypeKind.Mapped, () => {
       };
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "MappedTypeLiteral")!;
-    const exportedTypeAlias = createTypeAliasEntity(ctx, symbol);
+    const exportedTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     it("should be able to parse mapped types", () => {
       expect(exportedTypeAlias.type.kind).toBe(TypeKind.Mapped);
@@ -79,21 +85,24 @@ scope("Interpreter", TypeKind.Mapped, () => {
 
     it("should not have properties if the type parameter is not known", () => {
       assert(exportedTypeAlias.type.kind === TypeKind.Mapped);
-      assert(exportedTypeAlias.type.type.kind === TypeKind.TypeLiteral);
-      expect(exportedTypeAlias.type.type.properties).toHaveLength(0);
+      const mappedType = getStoredType(model, exportedTypeAlias.type.typeId);
+      assert(mappedType.kind === TypeKind.TypeLiteral);
+      expect(mappedType.properties).toHaveLength(0);
     });
 
     it("should have a correct type parameter", () => {
       assert(exportedTypeAlias.type.kind === TypeKind.Mapped);
 
-      expect(exportedTypeAlias.type.typeParameter.name).toBe("K");
-      expect(exportedTypeAlias.type.typeParameter.constraint).toBeDefined();
-      assert(exportedTypeAlias.type.typeParameter.constraint!.kind === TypeKind.TypeReference);
+      const typeParameter = getEntity(model, exportedTypeAlias.type.typeParameter, EntityKind.TypeParameter);
+      expect(typeParameter.name).toBe("K");
+      expect(typeParameter.constraint).toBeDefined();
+      assert(typeParameter.constraint!.kind === TypeKind.TypeReference);
 
-      expect(exportedTypeAlias.type.typeParameter.constraint.name).toBe("T");
+      expect(typeParameter.constraint.name).toBe("T");
 
-      assert(exportedTypeAlias.type.typeParameter.constraint.type?.kind === TypeKind.TypeParameter);
-      expect(exportedTypeAlias.type.typeParameter.constraint.type.constraint?.kind).toBe(TypeKind.String);
+      const constraint = resolveType(model, typeParameter.constraint);
+      assert(constraint.kind === TypeKind.TypeParameter);
+      expect(constraint.constraint?.kind).toBe(TypeKind.String);
     });
 
     it("should have a correct valueType", () => {
@@ -102,7 +111,7 @@ scope("Interpreter", TypeKind.Mapped, () => {
       assert(exportedTypeAlias.type.valueType?.kind === TypeKind.Conditional);
       assert(exportedTypeAlias.type.valueType.checkType.kind === TypeKind.TypeReference);
 
-      expect(exportedTypeAlias.type.valueType.checkType.type?.kind).toBe(TypeKind.TypeParameter);
+      expect(resolveType(model, exportedTypeAlias.type.valueType.checkType).kind).toBe(TypeKind.TypeParameter);
       expect(exportedTypeAlias.type.valueType.checkType.name).toBe("K");
 
       assert(exportedTypeAlias.type.valueType.extendsType.kind === TypeKind.StringLiteral);
@@ -127,15 +136,37 @@ scope("Interpreter", TypeKind.Mapped, () => {
       };
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "MappedTypeLiteral")!;
-    const exportedTypeAlias = createTypeAliasEntity(ctx, symbol);
+    const exportedTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     it("should return the declared type if available", () => {
       assert(exportedTypeAlias.type.kind === TypeKind.Mapped);
       assert(exportedTypeAlias.type.valueType?.kind === TypeKind.TypeReference);
       expect(exportedTypeAlias.type.valueType.name).toBe("Test");
+    });
+
+  }
+
+  {
+
+    const testFileContent = ts`
+      export type Mapped = Record<"a" | "b", string>;
+    `;
+
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
+
+    const symbol = exportedSymbols.find(s => s.name === "Mapped")!;
+    const exportedTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
+
+    it("should interpret the members of library mapped types as properties", () => {
+      assert(exportedTypeAlias.type.kind === TypeKind.TypeReference);
+      expect(exportedTypeAlias.type.target).toBeUndefined();
+      const mappedType = resolveType(model, exportedTypeAlias.type);
+      assert(mappedType.kind === TypeKind.TypeLiteral);
+      const properties = getEntities(model, mappedType.properties, EntityKind.Property);
+      expect(properties.map(property => property.name)).toStrictEqual(["a", "b"]);
     });
 
   }

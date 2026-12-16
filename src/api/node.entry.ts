@@ -43,19 +43,19 @@ export async function unwritten(entryFilePaths: string[] | string, options?: API
   const renderer = await getRenderer(defaultContext, options?.renderer);
 
   // compile
-  const { checker, program } = compile(defaultContext, entryFilePaths, options?.tsconfig);
+  const { program } = compile(defaultContext, entryFilePaths, options?.tsconfig);
   const diagnostics = program.getSemanticDiagnostics();
   const diagnosticMessages = convertDiagnostics(defaultContext, diagnostics);
   reportCompilerDiagnostics(defaultContext, diagnostics);
 
   // interpret
-  const interpreterContext = createInterpreterContext(defaultContext, checker, config);
+  const interpreterContext = createInterpreterContext(defaultContext, program, config);
   const entryFileSymbols = getEntryFileSymbolsFromProgram(interpreterContext, program);
-  const interpretedFiles = interpret(interpreterContext, entryFileSymbols);
+  const model = interpret(interpreterContext, entryFileSymbols);
 
   // render
   const renderContext = createRenderContext(defaultContext, renderer, config);
-  const renderedFiles = renderer.render(renderContext, interpretedFiles);
+  const renderedFiles = renderer.render(renderContext, model);
 
   // create output directory
   if(existsSync(config.outputDir) === false){

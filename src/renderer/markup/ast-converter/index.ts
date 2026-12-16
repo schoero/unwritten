@@ -1,5 +1,5 @@
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import {
-  convertCircularEntityToAnchor,
   convertClassEntityForDocumentation,
   convertClassEntityForTableOfContents,
   convertClassEntityToAnchor,
@@ -33,12 +33,22 @@ import {
 } from "unwritten:renderer:markup/ast-converter/entities/index";
 import { createListNode, createSectionNode, createTitleNode } from "unwritten:renderer:markup/utils/nodes";
 import { renderCategoryName } from "unwritten:renderer:markup/utils/renderer";
-import { registerAnonymousAnchor } from "unwritten:renderer/markup/registry/registry";
-import { getSectionType, pluralizeEntityKind } from "unwritten:renderer/markup/types-definitions/sections.js";
-import { filterExportableEntities } from "unwritten:renderer/markup/utils/filter";
-import { sortExportableEntities } from "unwritten:renderer/markup/utils/sort";
 import {
-  isCircularEntity,
+  createCurrentSourceFile,
+  registerAnonymousAnchor,
+  setCurrentSourceFile
+} from "unwritten:renderer/markup/registry/registry";
+import { getSectionType, pluralizeEntityKind } from "unwritten:renderer/markup/types-definitions/sections.js";
+import { withNamespace } from "unwritten:renderer/markup/utils/context";
+import {
+  collectExportedIds,
+  getDocumentedExports,
+  isDocumentableTypeEntity
+} from "unwritten:renderer/markup/utils/documentation";
+import { getDestinationFilePath } from "unwritten:renderer/markup/utils/file";
+import { sortByRenderOrder } from "unwritten:renderer/markup/utils/sort";
+import { capitalize } from "unwritten:renderer/markup/utils/translations";
+import {
   isClassEntity,
   isEnumEntity,
   isExplicitSignatureEntity,
@@ -54,21 +64,38 @@ import {
   isVariableEntity
 } from "unwritten:typeguards/entities";
 import { assert } from "unwritten:utils/general.js";
+import { getEntities, getEntity } from "unwritten:utils/model";
 
 import type {
   Entity,
   ExportableEntity,
   ExportableEntityKinds,
-  LinkableEntity
+  LinkableEntity,
+  SourceFileEntity
 } from "unwritten:interpreter:type-definitions/entities";
 import type { MarkupRenderContext } from "unwritten:renderer:markup/types-definitions/markup";
-import type { ListNode } from "unwritten:renderer:markup/types-definitions/nodes";
+import type { ASTNode, ListNode } from "unwritten:renderer:markup/types-definitions/nodes";
 import type {
   ConvertedCategoryForDocumentation,
   ConvertedCategoryForTableOfContents,
   ConvertedEntitiesForDocumentation,
   ConvertedEntitiesForTableOfContents
 } from "unwritten:renderer:markup/types-definitions/renderer";
+import type { AnchorTarget } from "unwritten:renderer/markup/registry/registry";
+
+
+interface DocumentedEntity {
+  documentation: ConvertedEntitiesForDocumentation;
+  entity: ExportableEntity;
+}
+
+export interface ConvertedSourceFile {
+  documentation: ConvertedCategoryForDocumentation[];
+  sourceFile: SourceFileEntity;
+  tableOfContents: ASTNode;
+  title: string;
+  titleAnchor: AnchorTarget;
+}
 
 
 export function convertEntityToAnchor(ctx: MarkupRenderContext, entity: LinkableEntity, displayName?: string) {
@@ -95,8 +122,6 @@ export function convertEntityToAnchor(ctx: MarkupRenderContext, entity: Linkable
     return convertParameterEntityToAnchor(ctx, entity, displayName);
   } else if(isTypeParameterEntity(entity)){
     return convertTypeParameterEntityToAnchor(ctx, entity, displayName);
-  } else if(isCircularEntity(entity)){
-    return convertCircularEntityToAnchor(ctx, entity, displayName);
   } else if(isPropertyEntity(entity)){
     return convertPropertyEntityToAnchor(ctx, entity, displayName);
   }
@@ -132,22 +157,22 @@ export function convertEntityForTableOfContents(ctx: MarkupRenderContext, entity
 }
 
 
-export function convertEntityForDocumentation(ctx: MarkupRenderContext, entity: ExportableEntity): ConvertedEntitiesForDocumentation {
+export function convertEntityForDocumentation(ctx: MarkupRenderContext, entity: ExportableEntity, internal: boolean = false): ConvertedEntitiesForDocumentation {
 
   if(isFunctionEntity(entity)){
     return convertFunctionLikeEntityForDocumentation(ctx, entity);
   } else if(isInterfaceEntity(entity)){
-    return convertInterfaceEntityForDocumentation(ctx, entity);
+    return convertInterfaceEntityForDocumentation(ctx, entity, internal);
   } else if(isVariableEntity(entity)){
     return convertVariableEntityForDocumentation(ctx, entity);
   } else if(isNamespaceEntity(entity)){
     return convertNamespaceEntityForDocumentation(ctx, entity);
   } else if(isTypeAliasEntity(entity)){
-    return convertTypeAliasEntityForDocumentation(ctx, entity);
+    return convertTypeAliasEntityForDocumentation(ctx, entity, internal);
   } else if(isEnumEntity(entity)){
-    return convertEnumEntityForDocumentation(ctx, entity);
+    return convertEnumEntityForDocumentation(ctx, entity, internal);
   } else if(isClassEntity(entity)){
-    return convertClassEntityForDocumentation(ctx, entity);
+    return convertClassEntityForDocumentation(ctx, entity, internal);
   } else if(isExportAssignmentEntity(entity)){
     return convertExportAssignmentEntityForDocumentation(ctx, entity);
   } else if(isModuleEntity(entity)){
@@ -159,18 +184,60 @@ export function convertEntityForDocumentation(ctx: MarkupRenderContext, entity: 
 }
 
 
-export function convertToMarkupAST(ctx: MarkupRenderContext, entities: ExportableEntity[]) {
+export function convertSourceFiles(ctx: MarkupRenderContext): ConvertedSourceFile[] {
 
-  const sortedEntities = sortExportableEntities(ctx, entities);
-  const filteredEntities = filterExportableEntities(ctx, sortedEntities);
+  const { getFileName } = ctx.dependencies.path;
 
-  const tableOfContents = createTableOfContents(ctx, filteredEntities);
-  const documentation = createDocumentation(ctx, filteredEntities);
+  const sourceFiles = getEntities(ctx.model, ctx.model.sourceFiles, EntityKind.SourceFile);
 
-  return {
-    documentation,
-    tableOfContents
-  };
+  ctx.exportedIds = collectExportedIds(ctx, sourceFiles);
+
+  return sourceFiles.map(sourceFile => {
+
+    const destination = getDestinationFilePath(ctx, sourceFiles, sourceFile);
+
+    createCurrentSourceFile(ctx, sourceFile, destination);
+    setCurrentSourceFile(ctx, sourceFile);
+
+    const title = capitalize(getFileName(sourceFile.name, false));
+    const titleAnchor = registerAnonymousAnchor(ctx, title);
+
+    return {
+      sourceFile,
+      title,
+      titleAnchor,
+      ...convertToMarkupAST(ctx, sourceFile)
+    };
+
+  });
+
+}
+
+
+export function convertToMarkupAST(ctx: MarkupRenderContext, sourceFile: SourceFileEntity) {
+
+  return withNamespace(ctx, sourceFile.symbolId, ctx => {
+
+    ctx.internalIds = new Set();
+
+    const exportedEntities = getDocumentedExports(ctx, sourceFile.exports).map(entity => ({
+      documentation: convertEntityForDocumentation(ctx, entity),
+      entity
+    }));
+
+    const internalEntities = convertInternalEntities(ctx);
+
+    const documentedEntities = sortByRenderOrder(ctx, [...exportedEntities, ...internalEntities], ({ entity }) => entity);
+
+    const documentation = createDocumentation(ctx, documentedEntities);
+    const tableOfContents = createTableOfContents(ctx, documentedEntities.map(({ entity }) => entity));
+
+    return {
+      documentation,
+      tableOfContents
+    };
+
+  });
 
 }
 
@@ -179,7 +246,7 @@ export function createTableOfContents(ctx: MarkupRenderContext, entities: Export
 
   const tableOfContents: ConvertedCategoryForTableOfContents[] = [];
 
-  for(const entitiesOfKind of groupEntitiesByKind(entities)){
+  for(const entitiesOfKind of groupByKind(entities, entity => entity)){
 
     const categoryName = renderCategoryName(ctx, entitiesOfKind);
     const convertedEntities = entitiesOfKind.map(entity => convertEntityForTableOfContents(ctx, entity));
@@ -198,12 +265,13 @@ export function createTableOfContents(ctx: MarkupRenderContext, entities: Export
 }
 
 
-export function createDocumentation(ctx: MarkupRenderContext, entities: ExportableEntity[]): ConvertedCategoryForDocumentation[] {
+export function createDocumentation(ctx: MarkupRenderContext, documentedEntities: DocumentedEntity[]): ConvertedCategoryForDocumentation[] {
 
   const documentation: ConvertedCategoryForDocumentation[] = [];
 
-  for(const entitiesOfKind of groupEntitiesByKind(entities)){
+  for(const documentedEntitiesOfKind of groupByKind(documentedEntities, ({ entity }) => entity)){
 
+    const entitiesOfKind = documentedEntitiesOfKind.map(({ entity }) => entity);
     const kind = entitiesOfKind[0].kind;
     const sectionName = getSectionType(pluralizeEntityKind(kind));
 
@@ -211,7 +279,7 @@ export function createDocumentation(ctx: MarkupRenderContext, entities: Exportab
 
     const categoryName = renderCategoryName(ctx, entitiesOfKind);
     const categoryAnchor = registerAnonymousAnchor(ctx, categoryName);
-    const convertedEntities = entitiesOfKind.map(entity => convertEntityForDocumentation(ctx, entity));
+    const convertedEntities = documentedEntitiesOfKind.map(({ documentation }) => documentation);
 
     documentation.push(
       createSectionNode(
@@ -227,13 +295,37 @@ export function createDocumentation(ctx: MarkupRenderContext, entities: Exportab
 }
 
 
-function groupEntitiesByKind(entities: ExportableEntity[]): ExportableEntity[][] {
+function convertInternalEntities(ctx: MarkupRenderContext): DocumentedEntity[] {
 
-  const groups = entities.reduce((groups, entity) => {
-    const group = groups.get(entity.kind) ?? [];
-    group.push(entity);
-    return groups.set(entity.kind, group);
-  }, new Map<ExportableEntityKinds, ExportableEntity[]>());
+  const internalEntities: DocumentedEntity[] = [];
+
+  // Converting an internal type can reference more of them. A set visits the entries added while it is iterated.
+  for(const internalId of ctx.internalIds){
+
+    const entity = getEntity(ctx.model, internalId);
+
+    assert(isDocumentableTypeEntity(entity), `A ${entity.kind} can not be documented as an internal type`);
+
+    internalEntities.push({
+      documentation: convertEntityForDocumentation(ctx, entity, true),
+      entity
+    });
+
+  }
+
+  return internalEntities;
+
+}
+
+
+function groupByKind<Item>(items: Item[], entityOf: (item: Item) => ExportableEntity): Item[][] {
+
+  const groups = items.reduce((groups, item) => {
+    const kind = entityOf(item).kind;
+    const group = groups.get(kind) ?? [];
+    group.push(item);
+    return groups.set(kind, group);
+  }, new Map<ExportableEntityKinds, Item[]>());
 
   return [...groups.values()];
 

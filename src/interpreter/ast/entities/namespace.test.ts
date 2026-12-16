@@ -1,11 +1,12 @@
 import { expect, it } from "vitest";
 
-import { createNamespaceEntity } from "unwritten:interpreter:ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
 import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
 import { isJSDocText } from "unwritten:typeguards/jsdoc";
 import { assert } from "unwritten:utils/general";
+import { getEntity } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -23,10 +24,10 @@ scope("Interpreter", EntityKind.Namespace, () => {
     }
   `;
 
-  const { ctx, exportedSymbols } = compile(testFileContent);
+  const { ctx, exportedSymbols, model } = compile(testFileContent);
 
   const symbol = exportedSymbols.find(s => s.name === "TestNamespace")!;
-  const exportedNamespace = createNamespaceEntity(ctx, symbol);
+  const exportedNamespace = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Namespace);
 
   it("should export a namespace", () => {
     expect(exportedNamespace.name).toBe("TestNamespace");
@@ -34,14 +35,20 @@ scope("Interpreter", EntityKind.Namespace, () => {
 
   it("should have a matching description", () => {
     expect(exportedNamespace.description).toHaveLength(1);
-    assert(isJSDocText(exportedNamespace.description![0]));
-    expect(exportedNamespace.description![0].text).toBe("Namespace description");
+    {
+      const jsdocText = exportedNamespace.description![0];
+      assert(isJSDocText(jsdocText));
+      expect(jsdocText.text).toBe("Namespace description");
+    }
   });
 
   it("should have a matching example", () => {
     expect(exportedNamespace.example).toHaveLength(1);
-    assert(isJSDocText(exportedNamespace.example![0].content[0]));
-    expect(exportedNamespace.example![0].content[0].text).toBe("Namespace example");
+    {
+      const jsdocText = exportedNamespace.example![0].content[0];
+      assert(isJSDocText(jsdocText));
+      expect(jsdocText.text).toBe("Namespace example");
+    }
   });
 
   it("should be deprecated", () => {

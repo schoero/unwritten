@@ -1,13 +1,14 @@
 /* eslint-disable eslint-plugin-typescript/naming-convention */
 import { expect, it } from "vitest";
 
-import { createSourceFileEntity } from "unwritten:interpreter/ast/entities/index";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import { BuiltInRenderers } from "unwritten:renderer/enums/renderer";
 import { compile } from "unwritten:tests:utils/compile";
 import { createRenderContext } from "unwritten:tests:utils/context";
 import { scope } from "unwritten:tests:utils/scope";
 import { ts } from "unwritten:utils/template";
+
+import type { Config } from "unwritten:type-definitions/config";
 
 
 function extractTypeOfRenderedContent(typeName: string, content: string) {
@@ -27,6 +28,19 @@ function extractTypeOfRenderedContent(typeName: string, content: string) {
   };
 }
 
+function extractSection(title: string, content: string) {
+  const lines = content.split("\n");
+  const start = lines.findIndex(line => line.match(new RegExp(`^#{1,6} ${title}$`)));
+  const end = lines.findIndex((line, index) => index > start && line.match(new RegExp("^---")));
+  return start === -1 ? undefined : lines.slice(start, end === -1 ? undefined : end).join("\n");
+}
+
+function renderMarkdown(code: Parameters<typeof compile>[0], config?: Config) {
+  const { model } = compile(code, undefined, config);
+  const ctx = createRenderContext(BuiltInRenderers.Markdown, model);
+  return Object.values(ctx.renderer.render(ctx, model));
+}
+
 scope("MarkupRenderer", TypeKind.TypeReference, () => {
 
   {
@@ -40,23 +54,18 @@ scope("MarkupRenderer", TypeKind.TypeReference, () => {
       export type ObjectType = Interface;
     `;
 
-    const { ctx: compilerContext, fileSymbols } = compile(testFileContent);
+    const [content] = renderMarkdown(testFileContent);
 
-    const sourceFileEntities = fileSymbols.map(fileSymbol => {
-      return createSourceFileEntity(compilerContext, fileSymbol);
+    it("should render a link to the referenced type, if the target symbol is not exported", () => {
+      expect(extractTypeOfRenderedContent("PrimitiveType", content).inlineType).toContain("[StringType](#stringtype)");
+      expect(extractTypeOfRenderedContent("ObjectType", content).inlineType).toContain("[Interface](#interface)");
+      expect(extractTypeOfRenderedContent("ObjectType", content).multilineType).toBeUndefined();
     });
 
-    const ctx = createRenderContext(BuiltInRenderers.Markdown);
-
-    const renderedOutput = ctx.renderer.render(ctx, sourceFileEntities);
-
-    const [filePath, content] = Object.entries(renderedOutput)[0];
-
-    it("should render the referenced type, if the target symbol is not exported", () => {
-      expect(extractTypeOfRenderedContent("PrimitiveType", content).inlineType).toContain("string");
-      expect(extractTypeOfRenderedContent("ObjectType", content).inlineType).toContain("Interface");
-      expect(extractTypeOfRenderedContent("ObjectType", content).multilineType).toContain("prop");
-      expect(extractTypeOfRenderedContent("ObjectType", content).multilineType).toContain("string");
+    it("should document types that are not exported as internal", () => {
+      expect(extractSection("Interface", content)).toContain("internal");
+      expect(extractSection("Interface", content)).toContain("prop string");
+      expect(extractSection("StringType", content)).toContain("internal");
     });
 
   }
@@ -72,22 +81,16 @@ scope("MarkupRenderer", TypeKind.TypeReference, () => {
       export type ObjectType = Interface;
     `;
 
-    const { ctx: compilerContext, fileSymbols } = compile(testFileContent);
-
-    const sourceFileEntities = fileSymbols.map(fileSymbol => {
-      return createSourceFileEntity(compilerContext, fileSymbol);
-    });
-
-    const ctx = createRenderContext(BuiltInRenderers.Markdown);
-
-    const renderedOutput = ctx.renderer.render(ctx, sourceFileEntities);
-
-    const [filePath, content] = Object.entries(renderedOutput)[0];
+    const [content] = renderMarkdown(testFileContent);
 
     it("should render a link to the referenced target, if the target symbol is exported", () => {
       expect(extractTypeOfRenderedContent("PrimitiveType", content).inlineType).toContain("[StringType]");
       expect(extractTypeOfRenderedContent("ObjectType", content).inlineType).toContain("[Interface]");
       expect(extractTypeOfRenderedContent("ObjectType", content).multilineType).toBeUndefined();
+    });
+
+    it("should not mark exported types as internal", () => {
+      expect(extractSection("Interface", content)).not.toContain("internal");
     });
 
   }
@@ -107,24 +110,45 @@ scope("MarkupRenderer", TypeKind.TypeReference, () => {
       }
     `;
 
-    const { ctx: compilerContext, fileSymbols } = compile({
+    const [indexContent] = renderMarkdown({
       "/index.ts": indexModule,
       "/types.ts": typesModule
     });
 
-    const sourceFileEntities = fileSymbols.map(fileSymbol => {
-      return createSourceFileEntity(compilerContext, fileSymbol);
-    });
-
-    const ctx = createRenderContext(BuiltInRenderers.Markdown);
-
-    const renderedOutput = ctx.renderer.render(ctx, sourceFileEntities);
-
-    const [indexPath, indexContent] = Object.entries(renderedOutput)[0];
-    const [typesPath, typesContent] = Object.entries(renderedOutput)[1];
-
     it("should render a link to the referenced in another file target, if the target symbol is exported", () => {
       expect(extractTypeOfRenderedContent("test", indexContent).inlineType).toContain("[Test](./types.md#test)");
+    });
+
+    it("should not document a type as internal that another entry file exports", () => {
+      expect(extractSection("Test", indexContent)).toBeUndefined();
+    });
+
+  }
+
+  {
+
+    const indexModule = ts`
+      interface Shared {
+        a: string;
+      }
+      export const first: Shared = { a: "first" };
+    `;
+
+    const secondModule = ts`
+      import { first } from "./index";
+      export const second = first;
+    `;
+
+    const [firstContent, secondContent] = renderMarkdown({
+      "/index.ts": indexModule,
+      "/second.ts": secondModule
+    });
+
+    it("should document a non-exported type in every file that references it and link to its own section", () => {
+      expect(extractTypeOfRenderedContent("first", firstContent).inlineType).toContain("[Shared](#shared)");
+      expect(extractTypeOfRenderedContent("second", secondContent).inlineType).toContain("[Shared](#shared)");
+      expect(extractSection("Shared", firstContent)).toContain("internal");
+      expect(extractSection("Shared", secondContent)).toContain("internal");
     });
 
   }
@@ -144,22 +168,187 @@ scope("MarkupRenderer", TypeKind.TypeReference, () => {
       export type ExportedGenericType = Interface<Exported>;
     `;
 
-    const { ctx: compilerContext, fileSymbols } = compile(testFileContent);
-
-    const sourceFileEntities = fileSymbols.map(fileSymbol => {
-      return createSourceFileEntity(compilerContext, fileSymbol);
-    });
-
-    const ctx = createRenderContext(BuiltInRenderers.Markdown);
-
-    const renderedOutput = ctx.renderer.render(ctx, sourceFileEntities);
-
-    const [filePath, content] = Object.entries(renderedOutput)[0];
+    const [content] = renderMarkdown(testFileContent);
 
     it("should render type arguments", () => {
       expect(extractTypeOfRenderedContent("DirectGenericType", content).inlineType).toContain("\"direct\"");
-      expect(extractTypeOfRenderedContent("InternalGenericType", content).inlineType).toContain("\"internal\"");
+      expect(extractTypeOfRenderedContent("InternalGenericType", content).inlineType).toContain("<[Internal](#internal)>");
       expect(extractTypeOfRenderedContent("ExportedGenericType", content).inlineType).toContain("<[Exported](#exported)>");
+    });
+
+  }
+
+  {
+
+    const testFileContent = ts`
+      interface Node {
+        next?: Node;
+        value: string;
+      }
+      export type List = Node;
+    `;
+
+    const [content] = renderMarkdown(testFileContent);
+
+    it("should document a recursive non-exported type once and link to itself", () => {
+      expect(content.match(/^### Node$/gm)).toHaveLength(1);
+      expect(extractSection("Node", content)).toContain("next [Node](#node)");
+    });
+
+  }
+
+  {
+
+    const testFileContent = ts`
+      interface Hidden {
+        value: string;
+      }
+      export class Exported {
+        private hidden?: Hidden;
+        public visible: string = "";
+      }
+    `;
+
+    const [content] = renderMarkdown(testFileContent);
+
+    it("should not document types that only hidden members reference", () => {
+      expect(extractSection("Hidden", content)).toBeUndefined();
+    });
+
+  }
+
+  {
+
+    const testFileContent = ts`
+      /** @internal */
+      interface Hidden {
+        value: string;
+      }
+      export type Exported = Hidden;
+    `;
+
+    const [content] = renderMarkdown(testFileContent);
+
+    it("should not document types that are tagged as internal and render their name", () => {
+      expect(extractSection("Hidden", content)).toBeUndefined();
+      expect(extractTypeOfRenderedContent("Exported", content).inlineType.trim()).toBe("Hidden");
+    });
+
+  }
+
+  {
+
+    const testFileContent = ts`
+      interface Foo {
+        value: string;
+      }
+      export type Optional = Partial<Foo>;
+      export type Async = Promise<Foo>;
+    `;
+
+    const { model } = compile(testFileContent);
+    const ctx = createRenderContext(BuiltInRenderers.Markdown, model);
+    ctx.config.externalTypes = { Promise: "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise" };
+    const [content] = Object.values(ctx.renderer.render(ctx, model));
+
+    it("should expand library types", () => {
+      expect(extractTypeOfRenderedContent("Optional", content).inlineType).toContain("Partial<[Foo](#foo)>");
+      expect(extractTypeOfRenderedContent("Optional", content).multilineType).toContain("value string");
+    });
+
+    it("should link excluded library types to their external documentation", () => {
+      expect(extractTypeOfRenderedContent("Async", content).inlineType).toContain("[Promise](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise)<[Foo](#foo)>");
+    });
+
+  }
+
+  {
+
+    const testFileContent = ts`
+      class Foo {
+        public value: string = "";
+      }
+      export const instance = new Foo();
+    `;
+
+    const [content] = renderMarkdown(testFileContent);
+
+    it("should link inferred types to the section of their declaration", () => {
+      expect(extractTypeOfRenderedContent("instance", content).inlineType).toContain("[Foo](#foo)");
+      expect(extractSection("Foo", content)).toContain("internal");
+    });
+
+  }
+
+  {
+
+    const depth = 20;
+
+    const interfaces = Array.from({ length: depth }, (_, index) => ts`
+      interface Level${index} { first: Level${index + 1}; second: Level${index + 1}; }
+    `).join("\n");
+
+    const testFileContent = ts`
+      ${interfaces}
+      interface Level${depth} { value: string; }
+      export type Root = Level0;
+    `;
+
+    const [content] = renderMarkdown(testFileContent);
+
+    it("should link types that are referenced more than once instead of expanding them", () => {
+      expect(extractTypeOfRenderedContent("Root", content).inlineType).toContain("[Level0](#level0)");
+      expect(content.match(/^### Level\d+$/gm)).toHaveLength(depth + 1);
+      expect(content.length).toBeLessThan(100_000);
+    });
+
+  }
+
+  {
+
+    const depth = 15;
+
+    const nestedObject = Array.from({ length: depth }).reduce<string>(
+      nested => `{ nested: ${nested} }`,
+      "{ value: \"value\" }"
+    );
+
+    const testFileContent = ts`
+      export const deep = ${nestedObject};
+    `;
+
+    const [content] = renderMarkdown(testFileContent);
+
+    it("should stop expanding nested inferred types after 10 levels", () => {
+      const { multilineType } = extractTypeOfRenderedContent("deep", content);
+      expect(multilineType?.match(/nested/g)).toHaveLength(10);
+      expect(multilineType).not.toContain("value");
+    });
+
+  }
+
+  {
+
+    const testFileContent = ts`
+      interface Options {
+        language?: "DE" | "EN";
+      }
+      export type Language = Exclude<Options["language"], undefined>;
+      export type Defined = NonNullable<string | undefined>;
+      export type Loose = Partial<Options>;
+    `;
+
+    const [content] = renderMarkdown(testFileContent);
+
+    it("should render the result of library types that fit inline", () => {
+      expect(extractTypeOfRenderedContent("Language", content).inlineType).toBe("\"DE\" | \"EN\"  ");
+      expect(extractTypeOfRenderedContent("Defined", content).inlineType).toBe("string  ");
+    });
+
+    it("should keep the name of library types whose result needs an expansion", () => {
+      const { inlineType, multilineType } = extractTypeOfRenderedContent("Loose", content);
+      expect(inlineType).toContain("Partial<[Options](#options)>");
+      expect(multilineType).toContain("language");
     });
 
   }

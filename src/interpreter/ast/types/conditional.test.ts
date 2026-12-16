@@ -1,9 +1,11 @@
 import { assert, expect, it } from "vitest";
 
-import { createTypeAliasEntity } from "unwritten:interpreter:ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
+import { getEntity, resolveType } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -17,10 +19,10 @@ scope("Interpreter", TypeKind.Conditional, () => {
       export type ConditionalTypeAlias<T extends "string" | "number"> = T extends "string" ? string : number;
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const conditionalTypeAliasSymbol = exportedSymbols.find(s => s.name === "ConditionalTypeAlias")!;
-    const conditionalTypeAlias = createTypeAliasEntity(ctx, conditionalTypeAliasSymbol);
+    const conditionalTypeAlias = getEntity(model, getSymbolId(ctx, conditionalTypeAliasSymbol), EntityKind.TypeAlias);
 
     it("should be able to parse conditional types", () => {
       expect(conditionalTypeAlias.type.kind).toBe(TypeKind.Conditional);
@@ -29,10 +31,10 @@ scope("Interpreter", TypeKind.Conditional, () => {
     it("should have a matching checkType", () => {
       assert(conditionalTypeAlias.type.kind === TypeKind.Conditional);
       assert(conditionalTypeAlias.type.checkType.kind === TypeKind.TypeReference);
-      expect(conditionalTypeAlias.type.checkType.type).toBeDefined();
-      assert(conditionalTypeAlias.type.checkType.type!.kind === TypeKind.TypeParameter);
-      expect(conditionalTypeAlias.type.checkType.type.constraint).toBeDefined();
-      expect(conditionalTypeAlias.type.checkType.type.constraint!.kind).toBe(TypeKind.Union);
+      const checkType = resolveType(model, conditionalTypeAlias.type.checkType);
+      assert(checkType.kind === TypeKind.TypeParameter);
+      expect(checkType.constraint).toBeDefined();
+      expect(resolveType(model, checkType.constraint!).kind).toBe(TypeKind.Union);
     });
 
     it("should have a matching extendsType", () => {
@@ -60,21 +62,23 @@ scope("Interpreter", TypeKind.Conditional, () => {
       export type FalsyConditionalTypeReference = ConditionalTypeAlias<"number">;
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const truthyConditionalTypeReferenceSymbol = exportedSymbols.find(s => s.name === "TruthyConditionalTypeReference")!;
-    const truthyConditionalTypeReference = createTypeAliasEntity(ctx, truthyConditionalTypeReferenceSymbol);
+    const truthyConditionalTypeReference = getEntity(model, getSymbolId(ctx, truthyConditionalTypeReferenceSymbol), EntityKind.TypeAlias);
     const falsyConditionalTypeReferenceSymbol = exportedSymbols.find(s => s.name === "FalsyConditionalTypeReference")!;
-    const falsyConditionalTypeReference = createTypeAliasEntity(ctx, falsyConditionalTypeReferenceSymbol);
+    const falsyConditionalTypeReference = getEntity(model, getSymbolId(ctx, falsyConditionalTypeReferenceSymbol), EntityKind.TypeAlias);
 
     it("should resolve the type of instantiated type references to a conditional type", () => {
+      const resolvedType = resolveType(model, truthyConditionalTypeReference.type);
+      const resolvedType2 = resolveType(model, falsyConditionalTypeReference.type);
       assert(truthyConditionalTypeReference.type.kind === TypeKind.TypeReference);
-      expect(truthyConditionalTypeReference.type.type).toBeDefined();
-      expect(truthyConditionalTypeReference.type.type?.kind).toBe(TypeKind.String);
+      expect(resolvedType).toBeDefined();
+      expect(resolvedType.kind).toBe(TypeKind.String);
 
       assert(falsyConditionalTypeReference.type.kind === TypeKind.TypeReference);
-      expect(falsyConditionalTypeReference.type.type).toBeDefined();
-      expect(falsyConditionalTypeReference.type.type?.kind).toBe(TypeKind.Number);
+      expect(resolvedType2).toBeDefined();
+      expect(resolvedType2.kind).toBe(TypeKind.Number);
     });
 
   }

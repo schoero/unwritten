@@ -5,7 +5,6 @@ import { getPositionByDeclaration } from "unwritten:interpreter:ast/shared/posit
 import { isVariableDeclaration } from "unwritten:interpreter:typeguards/declarations";
 import { getJSDocProperties } from "unwritten:interpreter/ast/jsdoc";
 import { EntityKind } from "unwritten:interpreter/enums/entity";
-import { withCachedEntity } from "unwritten:interpreter/utils/ts";
 import { assert } from "unwritten:utils:general";
 
 import { getTypeByDeclaration } from "../type";
@@ -16,7 +15,7 @@ import type { VariableEntity } from "unwritten:interpreter:type-definitions/enti
 import type { InterpreterContext } from "unwritten:type-definitions/context";
 
 
-export const createVariableEntity = (ctx: InterpreterContext, symbol: Symbol): VariableEntity => withCachedEntity(ctx, symbol, () => {
+export function createVariableEntity(ctx: InterpreterContext, symbol: Symbol): VariableEntity {
 
   const declaration = symbol.valueDeclaration ?? symbol.getDeclarations()?.[0];
 
@@ -42,4 +41,4 @@ export const createVariableEntity = (ctx: InterpreterContext, symbol: Symbol): V
     type
   };
 
-});
+}

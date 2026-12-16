@@ -1,11 +1,10 @@
-import { createSourceFileEntity } from "unwritten:interpreter:ast/entities/index";
 import { getPositionByDeclaration } from "unwritten:interpreter:ast/shared/position";
 import { getJSDocProperties } from "unwritten:interpreter/ast/jsdoc";
 import { getDeclarationId, getSymbolId } from "unwritten:interpreter/ast/shared/id";
 import { getNameByDeclaration, getNameBySymbol } from "unwritten:interpreter/ast/shared/name";
+import { getExportRecords } from "unwritten:interpreter/ast/symbol";
 import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { isNamespaceExport } from "unwritten:interpreter/typeguards/declarations";
-import { withCachedEntity, withLockedSymbol } from "unwritten:interpreter/utils/ts";
 import { assert } from "unwritten:utils/general";
 
 import type { Symbol } from "typescript";
@@ -14,12 +13,11 @@ import type { NamespaceEntity } from "unwritten:interpreter:type-definitions/ent
 import type { InterpreterContext } from "unwritten:type-definitions/context";
 
 
-export const createNamespaceEntity = (ctx: InterpreterContext, symbol: Symbol): NamespaceEntity => withCachedEntity(ctx, symbol, () => withLockedSymbol(ctx, symbol, () => {
-
-  const fromSourceFile = createSourceFileEntity(ctx, symbol);
+export function createNamespaceEntity(ctx: InterpreterContext, symbol: Symbol): NamespaceEntity {
 
   const declaration = symbol.valueDeclaration ?? symbol.declarations?.[0];
 
+  const exports = getExportRecords(ctx, symbol);
   const name = getNameBySymbol(ctx, symbol);
   const symbolId = getSymbolId(ctx, symbol);
   const jsdocProperties = declaration && getJSDocProperties(ctx, declaration);
@@ -29,18 +27,18 @@ export const createNamespaceEntity = (ctx: InterpreterContext, symbol: Symbol): 
   const kind = EntityKind.Namespace;
 
   return {
-    ...fromSourceFile,
     ...jsdocProperties,
     declarationId,
+    exports,
     kind,
     name,
     position,
     symbolId
   };
 
-}));
+}
 
-export const createNamespaceEntityFromNamespaceExport = (ctx: InterpreterContext, symbol: Symbol): NamespaceEntity => withLockedSymbol(ctx, symbol, () => {
+export function createNamespaceEntityFromNamespaceExport(ctx: InterpreterContext, symbol: Symbol): NamespaceEntity {
 
   const declaration = symbol.valueDeclaration ?? symbol.declarations?.[0];
 
@@ -54,8 +52,7 @@ export const createNamespaceEntityFromNamespaceExport = (ctx: InterpreterContext
 
   assert(exportedSymbol, "Exported symbol is undefined");
 
-  const fromSourceFile = createSourceFileEntity(ctx, exportedSymbol);
-
+  const exports = getExportRecords(ctx, exportedSymbol);
   const name = getNameByDeclaration(ctx, declaration);
 
   assert(name, "Namespace exports must have a name");
@@ -68,13 +65,13 @@ export const createNamespaceEntityFromNamespaceExport = (ctx: InterpreterContext
   const kind = EntityKind.Namespace;
 
   return {
-    ...fromSourceFile,
     ...jsdocProperties,
     declarationId,
+    exports,
     kind,
     name,
     position,
     symbolId
   };
 
-});
+}

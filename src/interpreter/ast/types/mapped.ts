@@ -1,12 +1,8 @@
-import { getIdByTypeNode } from "unwritten:interpreter:ast/shared/id";
 import { getPositionByDeclaration } from "unwritten:interpreter:ast/shared/position";
-import { createTypeParameterEntityByDeclaration } from "unwritten:interpreter/ast/entities/index";
-import {
-  getResolvedTypeByTypeNode,
-  getTypeByResolvedAndDeclaredType,
-  getTypeByTypeNode
-} from "unwritten:interpreter/ast/type";
+import { ensureEntity } from "unwritten:interpreter/ast/symbol";
+import { ensureTypeOfNode, getTypeByTypeNode } from "unwritten:interpreter/ast/type";
 import { TypeKind } from "unwritten:interpreter/enums/type";
+import { assert } from "unwritten:utils:general";
 
 import type { MappedTypeNode } from "typescript";
 
@@ -21,11 +17,12 @@ export function createMappedTypeByTypeNode(ctx: InterpreterContext, typeNode: Ma
   const optional = typeNode.questionToken !== undefined;
   const readonly = typeNode.readonlyToken !== undefined;
 
-  const typeId = getIdByTypeNode(ctx, typeNode);
+  const typeId = ensureTypeOfNode(ctx, typeNode);
   const position = getPositionByDeclaration(ctx, typeNode);
-  const resolvedType = getResolvedTypeByTypeNode(ctx, typeNode);
-  const type = getTypeByResolvedAndDeclaredType(ctx, resolvedType);
-  const typeParameter = createTypeParameterEntityByDeclaration(ctx, typeNode.typeParameter);
+
+  const typeParameterSymbol = ctx.checker.getSymbolAtLocation(typeNode.typeParameter.name);
+  assert(typeParameterSymbol, "Type parameter symbol of mapped type not found");
+  const typeParameter = ensureEntity(ctx, typeParameterSymbol);
 
   const valueType = typeNode.type && getTypeByTypeNode(ctx, typeNode.type);
 
@@ -34,7 +31,6 @@ export function createMappedTypeByTypeNode(ctx: InterpreterContext, typeNode: Ma
     optional,
     position,
     readonly,
-    type,
     typeId,
     typeParameter,
     valueType

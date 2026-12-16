@@ -11,8 +11,6 @@ import type {
   AnchorNode,
   ASTNode,
   BoldNode,
-  ConditionalNode,
-  ConditionalOperator,
   InlineTitleNode,
   ItalicNode,
   LinkNode,
@@ -42,18 +40,6 @@ export function createBoldNode<Children extends ASTNode[]>(...children: Children
   return {
     children,
     kind: ASTNodeKinds.Bold
-  };
-}
-
-export function createConditionalNode<TrueChildren extends ASTNode, FalseChildren extends ASTNode>(func: Function, args: unknown[], operator: ConditionalOperator, value: unknown, trueChildren: TrueChildren, falseChildren: FalseChildren): ConditionalNode<TrueChildren, FalseChildren> {
-  return {
-    args,
-    falseChildren,
-    function: func,
-    kind: ASTNodeKinds.Conditional,
-    operator,
-    trueChildren,
-    value
   };
 }
 

@@ -1,10 +1,12 @@
 import { assert, expect, it } from "vitest";
 
-import { createFunctionEntity, createTypeAliasEntity } from "unwritten:interpreter:ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
-import { isNumberLiteralType, isUnionType, isUnresolvedType } from "unwritten:typeguards/types";
+import { isNumberLiteralType, isTypeReferenceType, isUnionType, isUnresolvedType } from "unwritten:typeguards/types";
+import { getEntity, resolveType } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -16,19 +18,18 @@ scope("Interpreter", TypeKind.Unresolved, () => {
       export type Unresolved = Symbol;
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent, undefined, {
+    const { ctx, exportedSymbols, model } = compile(testFileContent, undefined, {
       interpreterConfig: {
         exclude: ["node_modules/**/*"]
       }
     });
 
     const exportedTypeAliasSymbol = exportedSymbols.find(s => s.name === "Unresolved")!;
-    const exportedReferenceTypeAlias = createTypeAliasEntity(ctx, exportedTypeAliasSymbol);
+    const exportedReferenceTypeAlias = getEntity(model, getSymbolId(ctx, exportedTypeAliasSymbol), EntityKind.TypeAlias);
 
     it("should create an unresolved type reference type if excluded specifically", () => {
       assert(exportedReferenceTypeAlias.type.kind === TypeKind.TypeReference);
-      assert(exportedReferenceTypeAlias.type.type);
-      expect(exportedReferenceTypeAlias.type.type.kind).toBe(TypeKind.Unresolved);
+      expect(resolveType(model, exportedReferenceTypeAlias.type).kind).toBe(TypeKind.Unresolved);
     });
 
   }
@@ -39,16 +40,15 @@ scope("Interpreter", TypeKind.Unresolved, () => {
       export type UnresolvedSet = Set<string>;
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const exportedTypeAliasSymbol = exportedSymbols.find(s => s.name === "UnresolvedSet")!;
-    const exportedReferenceTypeAlias = createTypeAliasEntity(ctx, exportedTypeAliasSymbol);
+    const exportedReferenceTypeAlias = getEntity(model, getSymbolId(ctx, exportedTypeAliasSymbol), EntityKind.TypeAlias);
 
     it("should create an unresolved type reference type for a Set with one type argument", () => {
       assert(exportedReferenceTypeAlias.type.kind === TypeKind.TypeReference);
-      assert(exportedReferenceTypeAlias.type.type);
       expect(exportedReferenceTypeAlias.type.typeArguments).toHaveLength(1);
-      expect(exportedReferenceTypeAlias.type.type.kind).toBe(TypeKind.Unresolved);
+      expect(resolveType(model, exportedReferenceTypeAlias.type).kind).toBe(TypeKind.Unresolved);
     });
 
   }
@@ -59,16 +59,15 @@ scope("Interpreter", TypeKind.Unresolved, () => {
       export type UnresolvedMap = Map<string, number>;
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const exportedTypeAliasSymbol = exportedSymbols.find(s => s.name === "UnresolvedMap")!;
-    const exportedReferenceTypeAlias = createTypeAliasEntity(ctx, exportedTypeAliasSymbol);
+    const exportedReferenceTypeAlias = getEntity(model, getSymbolId(ctx, exportedTypeAliasSymbol), EntityKind.TypeAlias);
 
     it("should create an unresolved type reference type for a Map with two type arguments", () => {
       assert(exportedReferenceTypeAlias.type.kind === TypeKind.TypeReference);
-      assert(exportedReferenceTypeAlias.type.type);
       expect(exportedReferenceTypeAlias.type.typeArguments).toHaveLength(2);
-      expect(exportedReferenceTypeAlias.type.type.kind).toBe(TypeKind.Unresolved);
+      expect(resolveType(model, exportedReferenceTypeAlias.type).kind).toBe(TypeKind.Unresolved);
     });
 
   }
@@ -79,16 +78,15 @@ scope("Interpreter", TypeKind.Unresolved, () => {
       export type UnresolvedPromise = Promise<string>;
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const exportedTypeAliasSymbol = exportedSymbols.find(s => s.name === "UnresolvedPromise")!;
-    const exportedReferenceTypeAlias = createTypeAliasEntity(ctx, exportedTypeAliasSymbol);
+    const exportedReferenceTypeAlias = getEntity(model, getSymbolId(ctx, exportedTypeAliasSymbol), EntityKind.TypeAlias);
 
     it("should create an unresolved type reference type for a Promise", () => {
       assert(exportedReferenceTypeAlias.type.kind === TypeKind.TypeReference);
-      assert(exportedReferenceTypeAlias.type.type);
       expect(exportedReferenceTypeAlias.type.typeArguments).toHaveLength(1);
-      expect(exportedReferenceTypeAlias.type.type.kind).toBe(TypeKind.Unresolved);
+      expect(resolveType(model, exportedReferenceTypeAlias.type).kind).toBe(TypeKind.Unresolved);
     });
 
   }
@@ -103,22 +101,27 @@ scope("Interpreter", TypeKind.Unresolved, () => {
       }
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const exportedFunctionSymbol = exportedSymbols.find(s => s.name === "generatorFunction")!;
-    const exportedFunction = createFunctionEntity(ctx, exportedFunctionSymbol);
+    const exportedFunction = getEntity(model, getSymbolId(ctx, exportedFunctionSymbol), EntityKind.Function);
 
     it("should create an unresolved type reference type for a generator function", () => {
-      assert(isUnresolvedType(exportedFunction.signatures[0].returnType));
-      expect(exportedFunction.signatures[0].returnType.typeArguments?.length).toBe(1 + 2);
-      assert(isUnionType(exportedFunction.signatures[0].returnType.typeArguments![0]));
+      const { returnType } = exportedFunction.signatures[0];
+      assert(isTypeReferenceType(returnType));
+      expect(isUnresolvedType(resolveType(model, returnType))).toBe(true);
+      expect(returnType.typeArguments?.length).toBe(1 + 2);
 
-      assert(isNumberLiteralType(exportedFunction.signatures[0].returnType.typeArguments![0].types[0]));
-      expect(exportedFunction.signatures[0].returnType.typeArguments![0].types[0].value).toBe(1);
-      assert(isNumberLiteralType(exportedFunction.signatures[0].returnType.typeArguments![0].types[1]));
-      expect(exportedFunction.signatures[0].returnType.typeArguments![0].types[1].value).toBe(2);
-      assert(isNumberLiteralType(exportedFunction.signatures[0].returnType.typeArguments![0].types[2]));
-      expect(exportedFunction.signatures[0].returnType.typeArguments![0].types[2].value).toBe(3);
+      const yieldType = resolveType(model, returnType.typeArguments![0]);
+      assert(isUnionType(yieldType));
+
+      const [first, second, third] = yieldType.types;
+      assert(isNumberLiteralType(first));
+      expect(first.value).toBe(1);
+      assert(isNumberLiteralType(second));
+      expect(second.value).toBe(2);
+      assert(isNumberLiteralType(third));
+      expect(third.value).toBe(3);
     });
 
   }
@@ -131,13 +134,13 @@ scope("Interpreter", TypeKind.Unresolved, () => {
       }
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const exportedFunctionSymbol = exportedSymbols.find(s => s.name === "test")!;
-    const exportedFunctionEntity = createFunctionEntity(ctx, exportedFunctionSymbol);
+    const exportedFunctionEntity = getEntity(model, getSymbolId(ctx, exportedFunctionSymbol), EntityKind.Function);
 
     it("should create an unresolved type reference type for an async function", () => {
-      expect(exportedFunctionEntity.signatures[0].returnType.kind).toBe(TypeKind.Unresolved);
+      expect(resolveType(model, exportedFunctionEntity.signatures[0].returnType).kind).toBe(TypeKind.Unresolved);
     });
 
   }

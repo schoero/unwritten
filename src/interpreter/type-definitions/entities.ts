@@ -1,9 +1,15 @@
-import type { Modifiers, Position } from "unwritten:interpreter:type-definitions/shared";
+import type {
+  DeclarationId,
+  Modifiers,
+  Position,
+  SymbolId,
+  TypeId
+} from "unwritten:interpreter:type-definitions/shared";
 import type { ExpressionType, Type } from "unwritten:interpreter:type-definitions/types";
 import type { EntityKind } from "unwritten:interpreter/enums/entity";
 import type { PartialByKey } from "unwritten:type-definitions/utils";
 
-import type { Description, ID, JSDocProperties, Name } from "./jsdoc";
+import type { Description, JSDocProperties, Name } from "./jsdoc";
 
 
 type EntityBase<Kind extends EntityKind> = {
@@ -33,7 +39,6 @@ export type ExportableEntity =
   | VariableEntity;
 
 export type LinkableEntity =
-  | CircularEntity
   | ExportableEntity
   | ParameterEntity
   | PropertyEntity
@@ -75,35 +80,40 @@ export type InferFunctionLikeEntityKind<Kind extends FunctionLikeEntityKinds> =
             ? SetterEntity
             : never;
 
-export type Entity =
-  | CircularEntity
+/** The entities a model stores, one per symbol. */
+export type StoredEntity =
+  | AccessorEntity
   | ClassEntity
   | ConstructorEntity
   | EnumEntity
   | EnumMemberEntity
   | ExportAssignmentEntity
   | FunctionEntity
-  | GetterEntity
   | InterfaceEntity
   | MethodEntity
   | ModuleEntity
   | NamespaceEntity
   | ParameterEntity
   | PropertyEntity
-  | SetterEntity
-  | SignatureEntity
   | SourceFileEntity
-  | TupleMemberEntity
   | TypeAliasEntity
   | TypeParameterEntity
-  | UnresolvedEntity
   | VariableEntity;
+
+export type StoredEntityKind = StoredEntity["kind"];
+
+export type Entity =
+  | GetterEntity
+  | SetterEntity
+  | SignatureEntity
+  | StoredEntity
+  | TupleMemberEntity;
 
 export interface PropertyEntity extends EntityBase<EntityKind.Property>, JSDocProperties {
   name: Name;
-  symbolId: ID;
+  symbolId: SymbolId;
   type: Type;
-  declarationId?: ID;
+  declarationId?: DeclarationId;
   initializer?: Type;
   modifiers?: Modifiers[];
   optional?: boolean;
@@ -116,13 +126,12 @@ export interface TupleMemberEntity extends EntityBase<EntityKind.TupleMember>, J
   type: Type;
   name?: Name;
   position?: Position;
-  symbolId?: ID;
 }
 
 export interface FunctionLikeEntityBase<Kind extends FunctionLikeEntityKinds> extends EntityBase<Kind> {
   signatures: SignatureEntity[];
+  symbolId: SymbolId;
   name?: Name;
-  symbolId?: ID;
 }
 
 export interface FunctionEntity extends FunctionLikeEntityBase<EntityKind.Function> {
@@ -130,25 +139,25 @@ export interface FunctionEntity extends FunctionLikeEntityBase<EntityKind.Functi
 
 export interface SignatureEntity extends EntityBase<SignatureEntityKinds>, JSDocProperties {
   returnType: Type & { description?: Description; };
-  declarationId?: ID;
+  declarationId?: DeclarationId;
   modifiers?: Modifiers[];
   name?: Name;
-  parameters?: ParameterEntity[];
+  parameters?: SymbolId[];
   position?: Position;
-  symbolId?: ID;
-  typeParameters?: TypeParameterEntity[];
+  symbolId?: SymbolId;
+  typeParameters?: SymbolId[];
 }
 
 export interface ExplicitSignatureEntity extends SignatureEntity {
-  declarationId: ID;
+  declarationId: DeclarationId;
 }
 
 export interface ParameterEntity extends EntityBase<EntityKind.Parameter>, JSDocProperties {
-  declarationId: ID;
+  declarationId: DeclarationId;
   name: Name;
   optional: boolean;
   rest: boolean;
-  symbolId: ID;
+  symbolId: SymbolId;
   type: Type;
   initializer?: Type;
   position?: Position;
@@ -157,40 +166,40 @@ export interface ParameterEntity extends EntityBase<EntityKind.Parameter>, JSDoc
 export interface InterfaceEntity extends EntityBase<EntityKind.Interface>, JSDocProperties {
   callSignatures: SignatureEntity[];
   constructSignatures: SignatureEntity[];
-  events: PropertyEntity[];
+  events: SymbolId[];
   getterSignatures: SignatureEntity[];
   methodSignatures: SignatureEntity[];
   name: Name;
-  properties: PropertyEntity[];
+  properties: SymbolId[];
   setterSignatures: SignatureEntity[];
-  symbolId: ID;
-  typeId: ID;
-  declarationId?: ID;
+  symbolId: SymbolId;
+  typeId: TypeId;
+  declarationId?: DeclarationId;
   heritage?: ExpressionType[];
   position?: Position;
-  typeArguments?: Type[];
-  typeParameters?: TypeParameterEntity[];
+  typeParameters?: SymbolId[];
 }
 
 export interface MergedInterfaceEntity extends Omit<InterfaceEntity, "declarationId"> {
-  declarations: PartialByKey<InterfaceEntity, "symbolId">[];
+  declarations: InterfaceDeclarationEntity[];
 }
 
+export type InterfaceDeclarationEntity = PartialByKey<InterfaceEntity, "symbolId" | "typeId">;
+
 export interface ClassEntity extends EntityBase<EntityKind.Class>, JSDocProperties {
-  declarationId: ID;
-  events: PropertyEntity[];
-  getters: GetterEntity[];
-  methods: MethodEntity[];
+  accessors: SymbolId[];
+  declarationId: DeclarationId;
+  events: SymbolId[];
+  methods: SymbolId[];
   modifiers: Modifiers[];
   name: Name;
-  properties: PropertyEntity[];
-  setters: SetterEntity[];
-  symbolId: ID;
-  typeId: ID;
-  ctor?: ConstructorEntity;
+  properties: SymbolId[];
+  symbolId: SymbolId;
+  typeId: TypeId;
+  ctor?: SymbolId;
   heritage?: ExpressionType;
   position?: Position;
-  typeParameters?: TypeParameterEntity[];
+  typeParameters?: SymbolId[];
 }
 
 export interface ConstructorEntity extends FunctionLikeEntityBase<EntityKind.Constructor> {}
@@ -201,91 +210,98 @@ export interface SetterEntity extends FunctionLikeEntityBase<EntityKind.Setter> 
 
 export interface GetterEntity extends FunctionLikeEntityBase<EntityKind.Getter> {}
 
+/** A getter and a setter share one symbol, so the model stores them together. */
+export interface AccessorEntity extends EntityBase<EntityKind.Accessor> {
+  name: Name;
+  symbolId: SymbolId;
+  getter?: GetterEntity;
+  setter?: SetterEntity;
+}
+
 export interface VariableEntity extends EntityBase<EntityKind.Variable>, JSDocProperties {
-  declarationId: ID;
+  declarationId: DeclarationId;
   modifiers: Modifiers[];
   name: Name;
-  symbolId: ID;
+  symbolId: SymbolId;
   type: Type;
   position?: Position;
 }
 
 export interface TypeAliasEntity extends EntityBase<EntityKind.TypeAlias>, JSDocProperties {
-  declarationId: ID;
+  declarationId: DeclarationId;
   name: Name;
-  symbolId: ID;
+  symbolId: SymbolId;
   type: Type;
   position?: Position;
-  typeParameters?: TypeParameterEntity[];
+  typeParameters?: SymbolId[];
 }
 
 export interface ExportAssignmentEntity extends EntityBase<EntityKind.ExportAssignment>, JSDocProperties {
   name: Name;
-  symbolId: ID;
+  symbolId: SymbolId;
   type: Type;
   position?: Position;
 }
 
 export interface EnumEntity extends EntityBase<EntityKind.Enum>, JSDocProperties {
-  members: EnumMemberEntity[];
+  members: SymbolId[];
   name: Name;
-  symbolId: ID;
-  declarationId?: ID;
+  symbolId: SymbolId;
+  declarationId?: DeclarationId;
   position?: Position;
 }
 
 export interface MergedEnumEntity extends Omit<EnumEntity, "declarationId"> {
-  declarations: Omit<EnumEntity, "name">[];
+  declarations: EnumDeclarationEntity[];
+}
 
+export interface EnumDeclarationEntity extends JSDocProperties {
+  declarationId: DeclarationId;
+  members: SymbolId[];
+  position?: Position;
 }
 
 export interface EnumMemberEntity extends EntityBase<EntityKind.EnumMember>, JSDocProperties {
-  declarationId: ID;
+  declarationId: DeclarationId;
   name: Name;
+  symbolId: SymbolId;
   type: Type;
   position?: Position;
-  symbolId?: ID;
+}
+
+export interface ExportRecord {
+  id: SymbolId;
+  /** The name under which the entity is exported. */
+  name: Name;
 }
 
 export interface ModuleEntity extends EntityBase<EntityKind.Module>, JSDocProperties {
-  exports: ExportableEntity[];
+  exports: ExportRecord[];
   name: Name;
-  symbolId: ID;
+  symbolId: SymbolId;
   position?: Position;
 }
 
 export interface SourceFileEntity extends EntityBase<EntityKind.SourceFile> {
-  exports: ExportableEntity[];
+  exports: ExportRecord[];
   name: Name;
   path: string;
-  symbolId: ID;
+  symbolId: SymbolId;
 }
 
 export interface NamespaceEntity extends EntityBase<EntityKind.Namespace>, JSDocProperties {
-  exports: ExportableEntity[];
+  exports: ExportRecord[];
   name: Name;
-  symbolId: ID;
-  declarationId?: ID;
+  symbolId: SymbolId;
+  declarationId?: DeclarationId;
   position?: Position;
 }
 
 export interface TypeParameterEntity extends EntityBase<EntityKind.TypeParameter>, JSDocProperties {
-  declarationId: ID;
+  declarationId: DeclarationId;
   name: Name;
-  symbolId: ID;
+  symbolId: SymbolId;
   constraint?: Type;
   initializer?: Type;
-  position?: Position;
-}
-
-export interface UnresolvedEntity extends EntityBase<EntityKind.Unresolved> {
-  name: Name;
-  symbolId: ID;
-  position?: Position;
-}
-
-export interface CircularEntity extends EntityBase<EntityKind.Circular> {
-  name: Name;
-  symbolId: ID;
   position?: Position;
 }

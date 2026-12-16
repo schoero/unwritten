@@ -1,3 +1,4 @@
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import {
   convertParameterEntitiesForDocumentation,
   convertParameterEntitiesForSignature,
@@ -45,6 +46,7 @@ import {
 import { registerAnchor, registerAnonymousAnchor } from "unwritten:renderer/markup/registry/registry";
 import { isRenderParentNamesEnabled, renderMemberContext } from "unwritten:renderer/markup/utils/context";
 import { getRenderConfig } from "unwritten:renderer/utils/config";
+import { getEntities } from "unwritten:utils/model";
 
 import type { ExplicitSignatureEntity, SignatureEntity } from "unwritten:interpreter:type-definitions/entities";
 import type { MarkupRenderContext } from "unwritten:renderer:markup/types-definitions/markup";
@@ -112,8 +114,8 @@ export function convertSignatureEntityForDocumentation(ctx: MarkupRenderContext,
 
   const position = convertPositionForDocumentation(ctx, signatureEntity.position);
   const tags = convertTagsForDocumentation(ctx, signatureEntity);
-  const typeParameters = convertTypeParameterEntitiesForDocumentation(ctx, signatureEntity.typeParameters);
-  const parameters = convertParameterEntitiesForDocumentation(ctx, signatureEntity.parameters);
+  const typeParameters = convertTypeParameterEntitiesForDocumentation(ctx, getTypeParameters(ctx, signatureEntity));
+  const parameters = convertParameterEntitiesForDocumentation(ctx, getParameters(ctx, signatureEntity));
   const returnType = convertReturnTypeForDocumentation(ctx, signatureEntity);
 
   const throws = signatureEntity.throws && convertThrowsForDocumentation(ctx, signatureEntity.throws);
@@ -147,8 +149,8 @@ export function convertSignatureEntityForType(ctx: MarkupRenderContext, signatur
 
   const signature = convertSignature(ctx, signatureEntity, "documentation");
   const tags = convertTagsForType(ctx, signatureEntity);
-  const typeParameters = convertTypeParameterEntitiesForType(ctx, signatureEntity.typeParameters);
-  const parameters = convertParameterEntitiesForType(ctx, signatureEntity.parameters);
+  const typeParameters = convertTypeParameterEntitiesForType(ctx, getTypeParameters(ctx, signatureEntity));
+  const parameters = convertParameterEntitiesForType(ctx, getParameters(ctx, signatureEntity));
   const returnType = convertReturnTypeForType(ctx, signatureEntity);
 
   const description = signatureEntity.description && convertDescriptionForType(ctx, signatureEntity.description);
@@ -191,14 +193,17 @@ function convertSignature(ctx: MarkupRenderContext, signatureEntity: SignatureEn
       : renderMemberContext(ctx, target, name);
 
 
-  const convertedTypeParameters = signatureEntity.typeParameters && signatureEntity.typeParameters.length > 0 &&
-    convertTypeParameterEntitiesForSignature(ctx, signatureEntity.typeParameters);
+  const typeParameters = getTypeParameters(ctx, signatureEntity);
+  const parameters = getParameters(ctx, signatureEntity);
+
+  const convertedTypeParameters = typeParameters && typeParameters.length > 0 &&
+    convertTypeParameterEntitiesForSignature(ctx, typeParameters);
 
   const encapsulatedTypeParameters = convertedTypeParameters &&
     encapsulate(convertedTypeParameters, renderConfig.typeParameterEncapsulation);
 
-  const convertedParameters = signatureEntity.parameters &&
-    convertParameterEntitiesForSignature(ctx, signatureEntity.parameters);
+  const convertedParameters = parameters &&
+    convertParameterEntitiesForSignature(ctx, parameters);
 
   return [
     nameWithContext,
@@ -258,4 +263,13 @@ function convertReturnTypeForType(ctx: MarkupRenderContext, signatureEntity: Sig
     multilineType
   );
 
+}
+
+
+function getParameters(ctx: MarkupRenderContext, signatureEntity: SignatureEntity) {
+  return signatureEntity.parameters && getEntities(ctx.model, signatureEntity.parameters, EntityKind.Parameter);
+}
+
+function getTypeParameters(ctx: MarkupRenderContext, signatureEntity: SignatureEntity) {
+  return signatureEntity.typeParameters && getEntities(ctx.model, signatureEntity.typeParameters, EntityKind.TypeParameter);
 }

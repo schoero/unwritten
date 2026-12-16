@@ -1,12 +1,14 @@
 import { expect, it } from "vitest";
 
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
 import { createObjectLikeType } from "unwritten:interpreter:ast/types/index";
 import { isObjectType } from "unwritten:interpreter:typeguards/types";
-import { createTypeAliasEntity } from "unwritten:interpreter/ast/entities/index";
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
 import { assert } from "unwritten:utils/general";
+import { getEntity } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -22,7 +24,7 @@ scope("Interpreter", TypeKind.Object, () => {
       export type ClassType = { [key: string]: string; };
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const typeLiteralSymbol = exportedSymbols.find(s => s.name === "TypeLiteralType")!;
     const objectLiteralSymbol = exportedSymbols.find(s => s.name === "ObjectLiteralType")!;
@@ -63,16 +65,16 @@ scope("Interpreter", TypeKind.Object, () => {
       };
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const exportedTypeAliasSymbol = exportedSymbols.find(s => s.name === "TypeLiteral")!;
-    const exportedTypeAlias = createTypeAliasEntity(ctx, exportedTypeAliasSymbol);
+    const exportedTypeAlias = getEntity(model, getSymbolId(ctx, exportedTypeAliasSymbol), EntityKind.TypeAlias);
 
     it("should resolve types correctly in object types", () => {
       assert(exportedTypeAlias.type.kind === TypeKind.TypeLiteral);
       expect(exportedTypeAlias.type.properties).toHaveLength(2);
-      expect(exportedTypeAlias.type.properties[0].type.kind).toBe(TypeKind.String);
-      expect(exportedTypeAlias.type.properties[1].type.kind).toBe(TypeKind.TypeReference);
+      expect(getEntity(model, exportedTypeAlias.type.properties[0], EntityKind.Property).type.kind).toBe(TypeKind.String);
+      expect(getEntity(model, exportedTypeAlias.type.properties[1], EntityKind.Property).type.kind).toBe(TypeKind.TypeReference);
     });
 
   }

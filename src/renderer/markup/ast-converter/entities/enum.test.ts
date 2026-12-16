@@ -1,17 +1,19 @@
 import { expect, it } from "vitest";
 
-import { createEnumEntity } from "unwritten:interpreter/ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
 import { EntityKind } from "unwritten:interpreter/enums/entity";
 import {
   convertEnumEntityForDocumentation,
   convertEnumEntityForTableOfContents
 } from "unwritten:renderer:markup/ast-converter/entities/index";
 import { isParagraphNode, isSectionNode, isTitleNode } from "unwritten:renderer:markup/typeguards/renderer";
+import { BuiltInRenderers } from "unwritten:renderer/enums/renderer";
 import { renderNode } from "unwritten:renderer/index";
 import { compile } from "unwritten:tests:utils/compile";
 import { createRenderContext } from "unwritten:tests:utils/context";
 import { scope } from "unwritten:tests:utils/scope";
 import { assert } from "unwritten:utils/general";
+import { getEntity } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -40,11 +42,11 @@ scope("MarkupRenderer", EntityKind.Enum, () => {
       }
     `;
 
-    const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Enum")!;
-    const enumEntity = createEnumEntity(compilerContext, symbol);
-    const ctx = createRenderContext();
+    const enumEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.Enum);
+    const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
     const convertedEnumEntityForTableOfContents = convertEnumEntityForTableOfContents(ctx, enumEntity);
     const convertedEnumEntityForDocumentation = convertEnumEntityForDocumentation(ctx, enumEntity);
@@ -115,11 +117,11 @@ scope("MarkupRenderer", EntityKind.Enum, () => {
       }
     `;
 
-    const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Enum")!;
-    const enumEntity = createEnumEntity(compilerContext, symbol);
-    const ctx = createRenderContext();
+    const enumEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.Enum);
+    const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
     const convertedEnumEntityForDocumentation = convertEnumEntityForDocumentation(ctx, enumEntity);
 

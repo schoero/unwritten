@@ -7,6 +7,7 @@ export function attachTestRegistry(ctx: MarkupRenderContext): void {
   ctx.links = [
     {
       _anonymousId: MAX_ANONYMOUS_ID,
+      anchorIds: new Map(),
       dst: "index.md",
       id: 0,
       links: new Map(),

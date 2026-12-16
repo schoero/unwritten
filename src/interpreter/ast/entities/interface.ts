@@ -1,7 +1,7 @@
 import {
-  createPropertyEntity,
   createSignatureEntity,
-  createTypeParameterEntityByDeclaration
+  getTypeParameterIdsByDeclarations,
+  isEventPropertySymbol
 } from "unwritten:interpreter:ast/entities/index";
 import { getDeclarationId, getSymbolId, getTypeId } from "unwritten:interpreter:ast/shared/id";
 import { getNameByDeclaration, getNameBySymbol } from "unwritten:interpreter:ast/shared/name";
@@ -17,20 +17,23 @@ import {
   isSetterDeclaration
 } from "unwritten:interpreter:typeguards/declarations";
 import { getJSDocProperties } from "unwritten:interpreter/ast/jsdoc";
+import { getMemberIds } from "unwritten:interpreter/ast/symbol";
 import { EntityKind } from "unwritten:interpreter/enums/entity";
-import { withCachedEntity, withLockedSymbol } from "unwritten:interpreter/utils/ts";
 import { isExpressionType } from "unwritten:typeguards/types";
 import { assert } from "unwritten:utils:general";
 
 import type { HeritageClause, InterfaceDeclaration, NodeArray, Symbol } from "typescript";
 
-import type { InterfaceEntity, MergedInterfaceEntity } from "unwritten:interpreter:type-definitions/entities";
+import type {
+  InterfaceDeclarationEntity,
+  InterfaceEntity,
+  MergedInterfaceEntity
+} from "unwritten:interpreter:type-definitions/entities";
 import type { ExpressionType } from "unwritten:interpreter:type-definitions/types";
 import type { InterpreterContext } from "unwritten:type-definitions/context";
-import type { PartialByKey } from "unwritten:type-definitions/utils";
 
 
-export const createInterfaceEntity = (ctx: InterpreterContext, symbol: Symbol): InterfaceEntity | MergedInterfaceEntity => withCachedEntity(ctx, symbol, () => withLockedSymbol(ctx, symbol, () => {
+export function createInterfaceEntity(ctx: InterpreterContext, symbol: Symbol): InterfaceEntity | MergedInterfaceEntity {
 
   const interfaceDeclarations = symbol.getDeclarations()?.filter(declaration => isInterfaceDeclaration(ctx, declaration));
 
@@ -53,52 +56,37 @@ export const createInterfaceEntity = (ctx: InterpreterContext, symbol: Symbol): 
       symbolId,
       typeId
     } satisfies InterfaceEntity;
-  } else {
-
-    const properties = mergeMembers(declarations, "properties");
-    const events = mergeMembers(declarations, "events");
-    const callSignatures = mergeMembers(declarations, "callSignatures");
-    const constructSignatures = mergeMembers(declarations, "constructSignatures");
-    const methodSignatures = mergeMembers(declarations, "methodSignatures");
-    const getterSignatures = mergeMembers(declarations, "getterSignatures");
-    const setterSignatures = mergeMembers(declarations, "setterSignatures");
-    const typeParameters = declarations[0].typeParameters; // All declarations must have the same type parameters
-
-    return <MergedInterfaceEntity>{
-      callSignatures,
-      constructSignatures,
-      declarations,
-      events,
-      getterSignatures,
-      kind,
-      methodSignatures,
-      name,
-      properties,
-      setterSignatures,
-      symbolId,
-      typeParameters
-    };
-
   }
 
-}));
+  const properties = declarations.flatMap(declaration => declaration.properties);
+  const events = declarations.flatMap(declaration => declaration.events);
+  const callSignatures = declarations.flatMap(declaration => declaration.callSignatures);
+  const constructSignatures = declarations.flatMap(declaration => declaration.constructSignatures);
+  const methodSignatures = declarations.flatMap(declaration => declaration.methodSignatures);
+  const getterSignatures = declarations.flatMap(declaration => declaration.getterSignatures);
+  const setterSignatures = declarations.flatMap(declaration => declaration.setterSignatures);
+  const typeParameters = declarations[0].typeParameters; // All declarations must have the same type parameters
 
+  return {
+    callSignatures,
+    constructSignatures,
+    declarations,
+    events,
+    getterSignatures,
+    kind,
+    methodSignatures,
+    name,
+    properties,
+    setterSignatures,
+    symbolId,
+    typeId,
+    typeParameters
+  } satisfies MergedInterfaceEntity;
 
-function mergeMembers<Key extends keyof {
-  [Key in keyof InterfaceEntity as InterfaceEntity[Key] extends any[]
-    ? Key
-    : never
-  ]: InterfaceEntity[Key]
-}>(interfaces: ReturnType<typeof parseInterfaceDeclaration>[], key: Key): InterfaceEntity[Key] {
-  // @ts-expect-error - TypeScript limitation https://github.com/microsoft/TypeScript/issues/51182
-  return interfaces.reduce<InterfaceEntity[Key]>((acc, declaration) => [
-    ...acc,
-    ...declaration[key]
-  ], []);
 }
 
 
-function parseInterfaceDeclaration(ctx: InterpreterContext, declaration: InterfaceDeclaration): PartialByKey<InterfaceEntity, "symbolId" | "typeId"> {
+function parseInterfaceDeclaration(ctx: InterpreterContext, declaration: InterfaceDeclaration): InterfaceDeclarationEntity {
 
   const tsConstructSignatures = declaration.members.flatMap(member => isConstructSignatureDeclaration(ctx, member) ? member : []);
   const tsCallSignatures = declaration.members.flatMap(member => isCallSignatureDeclaration(ctx, member) ? member : []);
@@ -137,19 +125,17 @@ function parseInterfaceDeclaration(ctx: InterpreterContext, declaration: Interfa
     return createSignatureEntity(ctx, signature, EntityKind.GetterSignature);
   });
 
-  const allProperties = tsProperties.map(signature => {
+  const propertySymbols = tsProperties.map(signature => {
     const symbol = ctx.checker.getSymbolAtLocation(signature.name);
     assert(symbol, "Property symbol not found");
-    return createPropertyEntity(ctx, symbol);
+    return symbol;
   });
 
-  const properties = allProperties.filter(property => property.eventProperty === undefined);
-  const events = allProperties.filter(property => property.eventProperty === true);
+  const properties = getMemberIds(ctx, propertySymbols.filter(property => !isEventPropertySymbol(ctx, property)));
+  const events = getMemberIds(ctx, propertySymbols.filter(property => isEventPropertySymbol(ctx, property)));
 
   const heritage = declaration.heritageClauses && parseHeritageClauses(ctx, declaration.heritageClauses);
-  const typeParameters = declaration.typeParameters?.map(
-    typeParameter => createTypeParameterEntityByDeclaration(ctx, typeParameter)
-  );
+  const typeParameters = getTypeParameterIdsByDeclarations(ctx, declaration.typeParameters);
 
   const declarationId = getDeclarationId(ctx, declaration);
   const position = getPositionByDeclaration(ctx, declaration);

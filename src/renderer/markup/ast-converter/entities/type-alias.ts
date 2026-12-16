@@ -1,3 +1,4 @@
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import {
   convertTypeParameterEntitiesForDocumentation,
   convertTypeParameterEntitiesForSignature
@@ -16,6 +17,7 @@ import { convertSeeTagsForDocumentation } from "unwritten:renderer/markup/ast-co
 import { registerAnchor } from "unwritten:renderer/markup/registry/registry";
 import { renderMemberContext } from "unwritten:renderer/markup/utils/context";
 import { getRenderConfig } from "unwritten:renderer/utils/config";
+import { getEntities } from "unwritten:utils/model";
 
 import type { TypeAliasEntity } from "unwritten:interpreter:type-definitions/entities";
 import type { MarkupRenderContext } from "unwritten:renderer:markup/types-definitions/markup";
@@ -58,13 +60,13 @@ export function convertTypeAliasEntityForTableOfContents(ctx: MarkupRenderContex
   return convertTypeAliasEntityToAnchor(ctx, typeAliasEntity);
 }
 
-export function convertTypeAliasEntityForDocumentation(ctx: MarkupRenderContext, typeAliasEntity: TypeAliasEntity): ConvertedTypeAliasEntityForDocumentation {
+export function convertTypeAliasEntityForDocumentation(ctx: MarkupRenderContext, typeAliasEntity: TypeAliasEntity, internal: boolean = false): ConvertedTypeAliasEntityForDocumentation {
 
   const signature = convertTypeAliasSignature(ctx, typeAliasEntity, "documentation");
   const position = convertPositionForDocumentation(ctx, typeAliasEntity.position);
-  const tags = convertTagsForDocumentation(ctx, typeAliasEntity);
+  const tags = convertTagsForDocumentation(ctx, typeAliasEntity, internal);
 
-  const typeParameterEntities = convertTypeParameterEntitiesForDocumentation(ctx, typeAliasEntity.typeParameters);
+  const typeParameterEntities = convertTypeParameterEntitiesForDocumentation(ctx, getTypeParameters(ctx, typeAliasEntity));
   const type = convertTypeForDocumentation(ctx, typeAliasEntity.type);
 
   const description = typeAliasEntity.description && convertDescriptionForDocumentation(ctx, typeAliasEntity.description);
@@ -109,8 +111,10 @@ function convertTypeAliasSignature(ctx: MarkupRenderContext, typeAliasEntity: Ty
     ? `${entityPrefix}: ${nameWithContext}`
     : nameWithContext;
 
-  const convertedTypeParameters = typeAliasEntity.typeParameters && typeAliasEntity.typeParameters.length > 0 &&
-    convertTypeParameterEntitiesForSignature(ctx, typeAliasEntity.typeParameters);
+  const typeParameters = getTypeParameters(ctx, typeAliasEntity);
+
+  const convertedTypeParameters = typeParameters && typeParameters.length > 0 &&
+    convertTypeParameterEntitiesForSignature(ctx, typeParameters);
 
   const encapsulatedTypeParameters = convertedTypeParameters &&
     encapsulate(convertedTypeParameters, renderConfig.typeParameterEncapsulation);
@@ -120,4 +124,9 @@ function convertTypeAliasSignature(ctx: MarkupRenderContext, typeAliasEntity: Ty
     encapsulatedTypeParameters
   ];
 
+}
+
+
+function getTypeParameters(ctx: MarkupRenderContext, typeAliasEntity: TypeAliasEntity) {
+  return typeAliasEntity.typeParameters && getEntities(ctx.model, typeAliasEntity.typeParameters, EntityKind.TypeParameter);
 }

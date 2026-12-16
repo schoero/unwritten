@@ -1,15 +1,18 @@
 import { expect, it } from "vitest";
 
-import { createClassEntity, createTypeAliasEntity } from "unwritten:interpreter/ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import {
   convertObjectTypeMultiline,
   convertTypeLiteralTypeMultiline
 } from "unwritten:renderer:markup/ast-converter/types/index";
+import { BuiltInRenderers } from "unwritten:renderer/enums/renderer";
 import { renderNode } from "unwritten:renderer/index";
 import { compile } from "unwritten:tests:utils/compile";
 import { createRenderContext } from "unwritten:tests:utils/context";
 import { scope } from "unwritten:tests:utils/scope";
+import { getEntity, resolveType } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 import type { ObjectType, TypeLiteralType } from "unwritten:interpreter:type-definitions/types";
@@ -31,12 +34,12 @@ scope("MarkupRenderer", TypeKind.Object, () => {
       }
     `;
 
-    const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Class")!;
-    const typeAliasEntity = createClassEntity(compilerContext, symbol);
-    const type = typeAliasEntity.heritage!.instanceType;
-    const ctx = createRenderContext();
+    const typeAliasEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.Class);
+    const type = resolveType(model, typeAliasEntity.heritage!.instanceType);
+    const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
     const convertedType = convertObjectTypeMultiline(ctx, type as ObjectType);
 
@@ -82,12 +85,12 @@ scope("MarkupRenderer", TypeKind.Object, () => {
       };
     `;
 
-    const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Type")!;
-    const typeAliasEntity = createTypeAliasEntity(compilerContext, symbol);
-    const type = typeAliasEntity.type;
-    const ctx = createRenderContext();
+    const typeAliasEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.TypeAlias);
+    const type = resolveType(model, typeAliasEntity.type);
+    const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
     const convertedType = convertTypeLiteralTypeMultiline(ctx, type as TypeLiteralType);
 

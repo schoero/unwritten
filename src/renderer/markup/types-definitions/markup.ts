@@ -1,3 +1,5 @@
+import type { Model } from "unwritten:interpreter:type-definitions/model";
+import type { SymbolId, TypeId } from "unwritten:interpreter:type-definitions/shared";
 import type { BuiltInRenderers } from "unwritten:renderer/enums/renderer";
 import type { LinkRegistry, SourceFile } from "unwritten:renderer/markup/registry/registry";
 import type { RenderBrowserContext, RenderNodeContext } from "unwritten:type-definitions/context";
@@ -8,13 +10,22 @@ import type { Renderer } from "unwritten:type-definitions/renderer";
 interface BaseMarkupRenderer extends Renderer {
   fileExtension: ".html" | ".md";
   name: BuiltInRenderers.HTML | BuiltInRenderers.Markdown;
-  initializeContext(ctx: MarkupRenderContext): void;
+  initializeContext(ctx: MarkupRenderContext, model: Model): void;
 }
 
 interface BaseMarkupRenderContext {
   currentFile: SourceFile;
+  /** Types that are being expanded inline, outermost first. */
+  expandingTypeIds: readonly TypeId[];
+  /** Entities that the exports of the entry files document. */
+  exportedIds: ReadonlySet<SymbolId>;
+  /** Types of the project that the current file documents because it references them without exporting them. */
+  internalIds: Set<SymbolId>;
   links: LinkRegistry;
-  memberContext: string[];
+  memberContext: readonly string[];
+  model: Model;
+  /** Namespaces whose exports are being documented, outermost first. */
+  namespaceIds: readonly SymbolId[];
   get indentation(): number;
   set indentation(value: number);
   get nesting(): number;

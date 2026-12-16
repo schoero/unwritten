@@ -1,11 +1,16 @@
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { BuiltInRenderers } from "unwritten:renderer/enums/renderer";
 import { getDestinationFilePath } from "unwritten:renderer/markup/utils/file";
 import { getRenderConfig } from "unwritten:renderer/utils/config";
+import { getEntities } from "unwritten:utils/model";
 
-import type { SourceFileEntity } from "unwritten:interpreter:type-definitions/entities";
+import type { Model } from "unwritten:interpreter:type-definitions/model";
 import type { JSONRenderContext, JSONRenderer } from "unwritten:renderer:json:type-definitions/renderer";
 import type { RenderContext } from "unwritten:type-definitions/context";
 import type { Renderer, RenderOutput } from "unwritten:type-definitions/renderer";
+
+
+export const JSON_OUTPUT_VERSION = 1;
 
 
 export function isJSONRenderer(renderer: Renderer): renderer is JSONRenderer {
@@ -26,25 +31,25 @@ const jsonRenderer: JSONRenderer = {
   fileExtension: ".json",
   name: BuiltInRenderers.JSON,
 
-  render(ctx: RenderContext, sourceFileEntities: SourceFileEntity[]) {
+  render(ctx: RenderContext, model: Model) {
 
     // Initialize the context
     verifyContext(ctx);
 
     // Render
     const renderConfig = getRenderConfig(ctx);
+    const sourceFiles = getEntities(model, model.sourceFiles, EntityKind.SourceFile);
 
-    return sourceFileEntities.reduce<RenderOutput>((files, sourceFileEntity) => {
-      const renderedContent = JSON.stringify(sourceFileEntity, (key: PropertyKey, value: boolean | number | string | undefined) => {
-        if(!renderConfig.includeIds){
-          if(key === "declarationId" || key === "symbolId" || key === "typeId"){
-            return;
-          }
-        }
-        return value;
-      }, renderConfig.indentation);
+    return sourceFiles.reduce<RenderOutput>((files, sourceFile) => {
 
-      const destination = getDestinationFilePath(ctx, sourceFileEntities, sourceFileEntity);
+      const renderedContent = JSON.stringify({
+        entities: model.entities,
+        sourceFile: sourceFile.symbolId,
+        types: model.types,
+        version: JSON_OUTPUT_VERSION
+      }, undefined, renderConfig.indentation);
+
+      const destination = getDestinationFilePath(ctx, sourceFiles, sourceFile);
 
       files[destination] = renderedContent;
       return files;

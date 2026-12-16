@@ -1,4 +1,5 @@
 import {
+  isAnonymousTypeReferenceType,
   isArrayType,
   isClassType,
   isConditionalType,
@@ -13,11 +14,28 @@ import {
   isTypeReferenceType,
   isUnionType
 } from "unwritten:typeguards/types";
+import { resolveType } from "unwritten:utils/model";
 
-import type { MultilineType, Type } from "unwritten:interpreter:type-definitions/types";
+import type { Model } from "unwritten:interpreter:type-definitions/model";
+import type {
+  AnonymousTypeReferenceType,
+  MultilineType,
+  Type,
+  TypeReferenceType
+} from "unwritten:interpreter:type-definitions/types";
 
 
-export function isMultilineType(type: Type): type is MultilineType {
+// A reference with a target renders as a link. Every other reference shows the structure of the type it points to.
+export function isMultilineType(model: Model, type: Type): type is AnonymousTypeReferenceType | MultilineType | TypeReferenceType {
+
+  if(isTypeReferenceType(type)){
+    return type.target === undefined && isMultilineType(model, resolveType(model, type));
+  }
+
+  if(isAnonymousTypeReferenceType(type)){
+    return isMultilineType(model, resolveType(model, type));
+  }
+
   return isArrayType(type) ||
     isObjectType(type) ||
     isObjectLiteralType(type) ||
@@ -26,13 +44,13 @@ export function isMultilineType(type: Type): type is MultilineType {
     isClassType(type) ||
     isConditionalType(type) ||
     isInterfaceType(type) ||
-    isTypeReferenceType(type) ||
-    isMultilineUnionType(type) ||
+    isMultilineUnionType(model, type) ||
     isIntersectionType(type) ||
     isIndexedAccessType(type) ||
     isTupleType(type);
+
 }
 
-export function isMultilineUnionType(type: Type) {
-  return isUnionType(type) && (type.types.some(type => isMultilineType(type)) || type.types.length > 10);
+export function isMultilineUnionType(model: Model, type: Type): boolean {
+  return isUnionType(type) && (type.types.some(type => isMultilineType(model, type)) || type.types.length > 10);
 }

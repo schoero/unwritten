@@ -4,7 +4,6 @@ export * from "./bigint";
 export * from "./bigint-literal";
 export * from "./boolean";
 export * from "./boolean-literal";
-export * from "./circular";
 export * from "./class";
 export * from "./conditional";
 export * from "./expression";

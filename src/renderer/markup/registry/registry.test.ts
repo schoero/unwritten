@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { createNamespaceEntity, createVariableEntity } from "unwritten:interpreter/ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
+import { EntityKind } from "unwritten:interpreter/enums/entity";
+import { BuiltInRenderers } from "unwritten:renderer/enums/renderer";
 import { compile } from "unwritten:tests:utils/compile";
 import { createRenderContext } from "unwritten:tests:utils/context";
 import { scope } from "unwritten:tests:utils/scope";
 import { isVariableEntity } from "unwritten:typeguards/entities";
 import { assert } from "unwritten:utils/general";
+import { getEntity } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 import { convertTextToAnchorId, getAnchorLink, registerAnchor } from "./registry";
@@ -81,12 +84,12 @@ scope("Renderer", "Source registry", () => {
         export const test = "test";
       `;
 
-      const { ctx: compilerContext, exportedSymbols, fileSymbols } = compile(testFileContent);
+      const { ctx: compilerContext, exportedSymbols, fileSymbols, model } = compile(testFileContent);
       const symbol = exportedSymbols.find(symbol => symbol.name === "test");
 
-      const variableEntity = createVariableEntity(compilerContext, symbol!);
+      const variableEntity = getEntity(model, getSymbolId(compilerContext, symbol!), EntityKind.Variable);
 
-      const ctx = createRenderContext();
+      const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
       it("should create a simple anchor correctly", () => {
 
@@ -142,19 +145,19 @@ scope("Renderer", "Source registry", () => {
         }
       `;
 
-      const { ctx: compilerContext, exportedSymbols, fileSymbols } = compile(testFileContent);
+      const { ctx: compilerContext, exportedSymbols, fileSymbols, model } = compile(testFileContent);
 
       const variableSymbol = exportedSymbols.find(symbol => symbol.name === "test");
       const namespaceSymbol = exportedSymbols.find(symbol => symbol.name === "ns");
 
-      const variableEntity = createVariableEntity(compilerContext, variableSymbol!);
-      const namespaceEntity = createNamespaceEntity(compilerContext, namespaceSymbol!);
+      const variableEntity = getEntity(model, getSymbolId(compilerContext, variableSymbol!), EntityKind.Variable);
+      const namespaceEntity = getEntity(model, getSymbolId(compilerContext, namespaceSymbol!), EntityKind.Namespace);
 
-      const namespaceVariableEntity = namespaceEntity.exports[0];
+      const namespaceVariableEntity = getEntity(model, namespaceEntity.exports[0].id);
 
       assert(isVariableEntity(namespaceVariableEntity));
 
-      const ctx = createRenderContext();
+      const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
       const variableAnchor = registerAnchor(
         ctx,

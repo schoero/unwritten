@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { createTypeAliasEntity } from "unwritten:interpreter:ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { JSDocKind } from "unwritten:interpreter/enums/jsdoc";
 import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
 import { assert } from "unwritten:utils/general";
+import { getEntity } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -20,10 +22,10 @@ scope("Interpreter", JSDocKind.See, () => {
       export type Test = true;
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Test")!;
-    const exportedTypeAlias = createTypeAliasEntity(ctx, symbol);
+    const exportedTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     it("should have the correct amount of see blocks", () => {
       expect(exportedTypeAlias.see).toHaveLength(1);
@@ -37,7 +39,7 @@ scope("Interpreter", JSDocKind.See, () => {
 
     it("should have a reference to itself", () => {
       assert(exportedTypeAlias.see?.[0].kind === JSDocKind.See);
-      expect(exportedTypeAlias.see[0].reference?.target?.symbolId).toEqual(exportedTypeAlias.symbolId);
+      expect(exportedTypeAlias.see[0].reference?.target).toEqual(exportedTypeAlias.symbolId);
     });
 
     it("should have multiple lines of content", () => {

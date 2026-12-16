@@ -2,6 +2,7 @@ import ts, { ModuleResolutionKind } from "typescript";
 
 import { getDefaultCompilerOptions, reportCompilerDiagnostics } from "unwritten:compiler:shared";
 import { getDefaultConfig } from "unwritten:config/config";
+import { interpret } from "unwritten:interpreter/ast/symbol";
 import { createContext } from "unwritten:interpreter/utils/context";
 import { readFileSync as readFileSyncOriginal } from "unwritten:platform/file-system/node";
 import { logger } from "unwritten:platform/logger/node";
@@ -108,16 +109,19 @@ export function compile(code: CompilerInput | string, tsconfig?: ts.CompilerOpti
   assert(fileSymbol, "Entry file not found.");
 
   // Create context
-  const ctx = createContext(defaultContext, checker, override(getDefaultConfig(), config));
+  const ctx = createContext(defaultContext, program, override(getDefaultConfig(), config));
 
   // Get exported Symbols
   const exportedSymbols = ctx.checker.getExportsOfModule(fileSymbol);
+
+  const model = interpret(ctx, fileSymbols);
 
   return {
     ctx,
     exportedSymbols,
     fileSymbol,
-    fileSymbols
+    fileSymbols,
+    model
   };
 
 }

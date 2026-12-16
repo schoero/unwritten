@@ -15,7 +15,7 @@ export function convertConstraintForType(ctx: MarkupRenderContext, type: Type) {
 
   const { inlineType, multilineType } = convertType(ctx, type);
 
-  const inlineConstraint = !isMultilineType(type) || !multilineType
+  const inlineConstraint = !isMultilineType(ctx.model, type) || !multilineType
     ? spaceBetween(
       `${translate("constraint", { capitalize: true })}:`,
       inlineType
@@ -25,7 +25,7 @@ export function convertConstraintForType(ctx: MarkupRenderContext, type: Type) {
   const title = translate("constraint", { capitalize: true });
   const anchor = registerAnonymousAnchor(ctx, title);
 
-  const multilineConstraint = isMultilineType(type) && multilineType
+  const multilineConstraint = isMultilineType(ctx.model, type) && multilineType
     ? createInlineTitleNode(
       title,
       anchor,

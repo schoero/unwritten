@@ -1,11 +1,10 @@
 import { getDeclarationId, getSymbolId } from "unwritten:interpreter:ast/shared/id";
 import { getNameBySymbol } from "unwritten:interpreter:ast/shared/name";
 import { isTypeAliasDeclaration } from "unwritten:interpreter:typeguards/declarations";
-import { createTypeParameterEntityByDeclaration } from "unwritten:interpreter/ast/entities/index";
+import { getTypeParameterIdsByDeclarations } from "unwritten:interpreter/ast/entities/index";
 import { getJSDocProperties } from "unwritten:interpreter/ast/jsdoc";
 import { getPositionByDeclaration } from "unwritten:interpreter/ast/shared/position";
 import { EntityKind } from "unwritten:interpreter/enums/entity";
-import { withCachedEntity, withLockedSymbol } from "unwritten:interpreter/utils/ts";
 import { assert } from "unwritten:utils:general";
 
 import { getTypeByTypeNode } from "../type";
@@ -16,7 +15,7 @@ import type { TypeAliasEntity } from "unwritten:interpreter:type-definitions/ent
 import type { InterpreterContext } from "unwritten:type-definitions/context";
 
 
-export const createTypeAliasEntity = (ctx: InterpreterContext, symbol: Symbol): TypeAliasEntity => withCachedEntity(ctx, symbol, () => withLockedSymbol(ctx, symbol, () => {
+export function createTypeAliasEntity(ctx: InterpreterContext, symbol: Symbol): TypeAliasEntity {
 
   const declaration = symbol.valueDeclaration ?? symbol.getDeclarations()?.[0];
 
@@ -34,9 +33,7 @@ export const createTypeAliasEntity = (ctx: InterpreterContext, symbol: Symbol): 
   const type = getTypeByTypeNode(ctx, declaration.type);
   const kind = EntityKind.TypeAlias;
 
-  const typeParameters = declaration.typeParameters?.map(
-    typeParameter => createTypeParameterEntityByDeclaration(ctx, typeParameter)
-  );
+  const typeParameters = getTypeParameterIdsByDeclarations(ctx, declaration.typeParameters);
 
   return {
     ...jsdocProperties,
@@ -49,4 +46,4 @@ export const createTypeAliasEntity = (ctx: InterpreterContext, symbol: Symbol): 
     typeParameters
   };
 
-}));
+}

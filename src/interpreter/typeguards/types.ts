@@ -40,7 +40,7 @@ export function isAnyType(ctx: InterpreterContext, type: Type) {
 
 export function isArrayTypeReferenceType(ctx: InterpreterContext, type: Type): type is TypeReference {
   const { ts } = ctx.dependencies;
-  return isTypeReferenceType(ctx, type) && type.target.symbol.getName() === "Array" && type.target.typeParameters?.length === 1;
+  return isTypeReferenceType(ctx, type) && type.target.getSymbol()?.getName() === "Array" && type.target.typeParameters?.length === 1;
 }
 
 export function isBigIntLiteralType(ctx: InterpreterContext, type: Type): type is BigIntLiteralType {
@@ -67,6 +67,12 @@ export function isClassOrInterfaceType(ctx: InterpreterContext, type: Type): typ
   const { ts } = ctx.dependencies;
   return isObjectType(ctx, type) &&
     (type.objectFlags & ts.ObjectFlags.ClassOrInterface) !== 0;
+}
+
+export function isClassOrInterfaceInstanceType(ctx: InterpreterContext, type: Type): type is ObjectType {
+  const { ts } = ctx.dependencies;
+  return isClassOrInterfaceType(ctx, type) ||
+    isTypeReferenceType(ctx, type) && (type.target.objectFlags & ts.ObjectFlags.ClassOrInterface) !== 0;
 }
 
 export function isClassType(ctx: InterpreterContext, type: Type): type is InterfaceType {
@@ -165,7 +171,7 @@ export function isNumberType(ctx: InterpreterContext, type: Type): boolean {
 
 export function isObjectLiteralType(ctx: InterpreterContext, type: Type): type is ObjectType {
   const { ts } = ctx.dependencies;
-  return isObjectType(ctx, type) && type.symbol.getName() === "__object";
+  return isObjectType(ctx, type) && type.getSymbol()?.getName() === "__object";
 }
 
 export function isObjectType(ctx: InterpreterContext, type: Type): type is ObjectType {
@@ -222,7 +228,7 @@ export function isType(ctx: InterpreterContext, typeNodeOrSymbolOrDeclarationOrT
 }
 
 export function isTypeLiteralType(ctx: InterpreterContext, type: Type): type is ObjectType {
-  return isObjectType(ctx, type) && type.symbol.getName() === "__type";
+  return isObjectType(ctx, type) && type.getSymbol()?.getName() === "__type";
 }
 
 export function isTypeParameterType(ctx: InterpreterContext, type: Type): type is TypeParameter {

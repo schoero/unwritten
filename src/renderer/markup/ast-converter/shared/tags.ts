@@ -14,9 +14,12 @@ import type {
 } from "unwritten:renderer:markup/types-definitions/renderer";
 
 
-export function convertTagsForDocumentation(ctx: MarkupRenderContext, entityWithTags: Entity & JSDocProperties): ConvertedTagsForDocumentation {
+// `internal` marks a type that no entry file exports. It renders like the `@internal` tag.
+export function convertTagsForDocumentation(ctx: MarkupRenderContext, entityWithTags: Entity & JSDocProperties, internal: boolean = false): ConvertedTagsForDocumentation {
 
-  const jsdocTags = convertJSDocTags(ctx, entityWithTags);
+  const jsdocTags = convertJSDocTags(ctx, internal
+    ? { ...entityWithTags, internal: entityWithTags.internal ?? [] }
+    : entityWithTags);
   const modifiers = "modifiers" in entityWithTags ? convertModifiers(ctx, entityWithTags.modifiers) : [];
   const optional = "optional" in entityWithTags ? convertOptional(ctx, entityWithTags) : [];
 

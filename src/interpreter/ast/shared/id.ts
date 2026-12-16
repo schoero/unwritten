@@ -1,42 +1,37 @@
-import type { Declaration, Symbol, Type, TypeNode } from "typescript";
+import { getSymbolByDeclaration } from "unwritten:interpreter/utils/ts";
 
-import type { ID } from "unwritten:interpreter:type-definitions/jsdoc";
+import type { Declaration, Symbol, Type } from "typescript";
+
+import type { DeclarationId, SymbolId, TypeId } from "unwritten:interpreter:type-definitions/shared";
 import type { InterpreterContext } from "unwritten:type-definitions/context";
 
 
-export function getSymbolId(ctx: InterpreterContext, symbol: Symbol): ID {
+export function getSymbolId(ctx: InterpreterContext, symbol: Symbol): SymbolId {
   ensureSymbolHasId(ctx, symbol);
   // @ts-expect-error - Internal API
   return symbol.id;
 }
 
-export function getDeclarationId(ctx: InterpreterContext, declaration: Declaration): ID {
+export function getDeclarationId(ctx: InterpreterContext, declaration: Declaration): DeclarationId {
   ensureDeclarationHasId(ctx, declaration);
   // @ts-expect-error - Internal API
   return declaration.id;
 }
 
-export function getSymbolIdByDeclaration(ctx: InterpreterContext, declaration: Declaration): ID | undefined {
-  // @ts-expect-error - Internal API
-  const symbol = declaration.symbol ?? ctx.checker.getSymbolAtLocation(declaration);
+export function getSymbolIdByDeclaration(ctx: InterpreterContext, declaration: Declaration): SymbolId | undefined {
+  const symbol = getSymbolByDeclaration(ctx, declaration);
   return symbol && getSymbolId(ctx, symbol);
 }
 
-export function getSymbolIdByType(ctx: InterpreterContext, type: Type): ID | undefined {
+export function getSymbolIdByType(ctx: InterpreterContext, type: Type): SymbolId | undefined {
   const symbol = type.symbol as Symbol | undefined;
   return symbol && getSymbolId(ctx, symbol);
 }
 
-export function getTypeId(ctx: InterpreterContext, type: Type): ID {
+export function getTypeId(ctx: InterpreterContext, type: Type): TypeId {
   ensureTypeHasId(ctx, type);
   // @ts-expect-error - Internal API
   return type.id;
-}
-
-export function getIdByTypeNode(ctx: InterpreterContext, typeNode: TypeNode): ID {
-  ensureTypeNodeHasId(ctx, typeNode);
-  // @ts-expect-error - Internal API
-  return typeNode.id;
 }
 
 
@@ -70,18 +65,6 @@ export function ensureTypeHasId(ctx: InterpreterContext, type: Type) {
   // @ts-expect-error - Internal API
   if(!type.id){
     ctx.checker.typeToString(type);
-  }
-
-}
-
-
-export function ensureTypeNodeHasId(ctx: InterpreterContext, typeNode: TypeNode) {
-
-  // If a typeNode has no id, we need to let it interact with the checker to get an id.
-
-  // @ts-expect-error - Internal API
-  if(!typeNode.id){
-    ctx.checker.getTypeFromTypeNode(typeNode);
   }
 
 }

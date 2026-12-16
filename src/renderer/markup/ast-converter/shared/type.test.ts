@@ -1,12 +1,14 @@
 import { expect, it } from "vitest";
 
-import { createTypeAliasEntity } from "unwritten:interpreter/ast/entities/type-alias";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { BuiltInRenderers } from "unwritten:renderer/enums/renderer";
 import { convertType } from "unwritten:renderer/markup/ast-converter/shared/type";
 import { compile } from "unwritten:tests:utils/compile";
 import { createRenderContext } from "unwritten:tests:utils/context";
 import { scope } from "unwritten:tests:utils/scope";
 import { assert } from "unwritten:utils/general";
+import { getEntity } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 // TODO: Implement this test
@@ -19,13 +21,13 @@ scope("MarkupRenderer", "Type", () => {
       export type Type = "test";
     `;
 
-    const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Type")!;
-    const typeAliasEntity = createTypeAliasEntity(compilerContext, symbol);
+    const typeAliasEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.TypeAlias);
     const type = typeAliasEntity.type;
 
-    const ctx = createRenderContext(BuiltInRenderers.Markdown);
+    const ctx = createRenderContext(BuiltInRenderers.Markdown, model);
 
     const convertedType = convertType(ctx, type);
 
@@ -54,13 +56,13 @@ scope("MarkupRenderer", "Type", () => {
       };
     `;
 
-    const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Type")!;
-    const typeAliasEntity = createTypeAliasEntity(compilerContext, symbol);
+    const typeAliasEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.TypeAlias);
     const type = typeAliasEntity.type;
 
-    const ctx = createRenderContext(BuiltInRenderers.Markdown);
+    const ctx = createRenderContext(BuiltInRenderers.Markdown, model);
 
     const convertedType = convertType(ctx, type);
 

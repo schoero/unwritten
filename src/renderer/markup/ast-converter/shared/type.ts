@@ -1,4 +1,6 @@
 import {
+  convertAnonymousTypeReferenceTypeInline,
+  convertAnonymousTypeReferenceTypeMultiline,
   convertAnyTypeInline,
   convertArrayTypeInline,
   convertArrayTypeMultiline,
@@ -6,7 +8,6 @@ import {
   convertBigIntTypeInline,
   convertBooleanLiteralTypeInline,
   convertBooleanTypeInline,
-  convertCircularTypeInline,
   convertClassTypeInline,
   convertClassTypeMultiline,
   convertConditionalTypeInline,
@@ -32,6 +33,7 @@ import {
   convertStringTypeInline,
   convertSymbolTypeInline,
   convertTemplateLiteralTypeInline,
+  convertTruncatedTypeInline,
   convertTupleTypeInline,
   convertTupleTypeMultiline,
   convertTypeLiteralTypeInline,
@@ -51,14 +53,15 @@ import { getTranslator } from "unwritten:renderer:markup/utils/translations";
 import { isMultilineType, isMultilineUnionType } from "unwritten:renderer:markup/utils/types";
 import { convertTypeQueryTypeInline } from "unwritten:renderer/markup/ast-converter/types/type-query";
 import { registerAnonymousAnchor } from "unwritten:renderer/markup/registry/registry";
+import { withTypeExpansion } from "unwritten:renderer/markup/utils/context";
 import {
+  isAnonymousTypeReferenceType,
   isAnyType,
   isArrayType,
   isBigIntLiteralType,
   isBigIntType,
   isBooleanLiteralType,
   isBooleanType,
-  isCircularType,
   isClassType,
   isConditionalType,
   isFunctionType,
@@ -76,6 +79,7 @@ import {
   isStringType,
   isSymbolType,
   isTemplateLiteralType,
+  isTruncatedType,
   isTupleType,
   isTypeLiteralType,
   isTypeParameterType,
@@ -87,14 +91,23 @@ import {
   isUnresolvedType,
   isVoidType
 } from "unwritten:typeguards/types";
+import { resolveType } from "unwritten:utils/model";
 
-import type { MultilineType, Type } from "unwritten:interpreter:type-definitions/types";
+import type {
+  AnonymousTypeReferenceType,
+  MultilineType,
+  Type,
+  TypeReferenceType
+} from "unwritten:interpreter:type-definitions/types";
 import type { MarkupRenderContext } from "unwritten:renderer:markup/types-definitions/markup";
-import type { ASTNode, ConditionalNode, TitleNode } from "unwritten:renderer:markup/types-definitions/nodes";
+import type { ASTNode, TitleNode } from "unwritten:renderer:markup/types-definitions/nodes";
 import type {
   ConvertedTypeInline,
   ConvertedTypeMultiline
 } from "unwritten:renderer:markup/types-definitions/renderer";
+
+
+const MAX_EXPANSION_DEPTH = 10;
 
 
 export function convertTypeForDocumentation(ctx: MarkupRenderContext, type: Type): TitleNode<[ASTNode, ASTNode]> {
@@ -115,10 +128,11 @@ export function convertTypeForDocumentation(ctx: MarkupRenderContext, type: Type
 
 }
 
-export function convertType(ctx: MarkupRenderContext, type: Type | Type) {
+
+export function convertType(ctx: MarkupRenderContext, type: Type) {
 
   const inlineType = convertTypeForInlineType(ctx, type);
-  const multilineType = isMultilineType(type)
+  const multilineType = isMultilineType(ctx.model, type)
     ? convertTypeForMultilineType(ctx, type)
     : undefined;
 
@@ -129,9 +143,13 @@ export function convertType(ctx: MarkupRenderContext, type: Type | Type) {
 
 }
 
-function convertTypeForInlineType(ctx: MarkupRenderContext, type: Type | Type): ConvertedTypeInline {
+export function convertTypeForInlineType(ctx: MarkupRenderContext, type: Type): ConvertedTypeInline {
 
-  if(isAnyType(type)){
+  if(isAnonymousTypeReferenceType(type)){
+    return convertAnonymousTypeReferenceTypeInline(ctx, type);
+  } else if(isTruncatedType(type)){
+    return convertTruncatedTypeInline(ctx, type);
+  } else if(isAnyType(type)){
     return convertAnyTypeInline(ctx, type);
   } else if(isArrayType(type)){
     return convertArrayTypeInline(ctx, type);
@@ -191,8 +209,6 @@ function convertTypeForInlineType(ctx: MarkupRenderContext, type: Type | Type): 
     return convertTypeParameterTypeInline(ctx, type);
   } else if(isUnresolvedType(type)){
     return convertUnresolvedTypeInline(ctx, type);
-  } else if(isCircularType(type)){
-    return convertCircularTypeInline(ctx, type);
   } else if(isConditionalType(type)){
     return convertConditionalTypeInline(ctx, type);
   } else if(isIndexedAccessType(type)){
@@ -205,9 +221,13 @@ function convertTypeForInlineType(ctx: MarkupRenderContext, type: Type | Type): 
 
 }
 
-function convertTypeForMultilineType(ctx: MarkupRenderContext, type: MultilineType): ConditionalNode | ConvertedTypeMultiline | undefined {
+function convertTypeForMultilineType(ctx: MarkupRenderContext, type: AnonymousTypeReferenceType | MultilineType | TypeReferenceType): ConvertedTypeMultiline | undefined {
 
-  if(isObjectType(type)){
+  if(isAnonymousTypeReferenceType(type)){
+    return convertAnonymousTypeReferenceTypeMultiline(ctx, type);
+  } else if(isTypeReferenceType(type)){
+    return convertTypeReferenceTypeMultiline(ctx, type);
+  } else if(isObjectType(type)){
     return convertObjectTypeMultiline(ctx, type);
   } else if(isObjectLiteralType(type)){
     return convertObjectLiteralTypeMultiline(ctx, type);
@@ -219,13 +239,11 @@ function convertTypeForMultilineType(ctx: MarkupRenderContext, type: MultilineTy
     return convertClassTypeMultiline(ctx, type);
   } else if(isFunctionType(type)){
     return convertFunctionTypeMultiline(ctx, type);
-  } else if(isTypeReferenceType(type)){
-    return convertTypeReferenceTypeMultiline(ctx, type);
   } else if(isArrayType(type)){
     return convertArrayTypeMultiline(ctx, type);
   } else if(isTupleType(type)){
     return convertTupleTypeMultiline(ctx, type);
-  } else if(isUnionType(type) && isMultilineUnionType(type)){
+  } else if(isUnionType(type) && isMultilineUnionType(ctx.model, type)){
     return convertUnionTypeMultiline(ctx, type);
   } else if(isIntersectionType(type)){
     return convertIntersectionTypeMultiline(ctx, type);
@@ -238,5 +256,23 @@ function convertTypeForMultilineType(ctx: MarkupRenderContext, type: MultilineTy
   }
 
   throw new Error(`Type ${type.kind} is not yet implemented`);
+
+}
+
+
+// A recursive type would expand forever. A type that is already being expanded, or that is nested too deep, only keeps its inline form.
+export function convertStoredTypeMultiline(ctx: MarkupRenderContext, reference: AnonymousTypeReferenceType | TypeReferenceType): ConvertedTypeMultiline | undefined {
+
+  const storedType = resolveType(ctx.model, reference);
+
+  if(
+    !isMultilineType(ctx.model, storedType) ||
+    ctx.expandingTypeIds.includes(reference.typeId) ||
+    ctx.expandingTypeIds.length >= MAX_EXPANSION_DEPTH
+  ){
+    return;
+  }
+
+  return withTypeExpansion(ctx, reference.typeId, ctx => convertTypeForMultilineType(ctx, storedType));
 
 }

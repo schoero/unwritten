@@ -1,20 +1,12 @@
-import {
-  createParameterEntity,
-  createTypeParameterEntityByTypeParameter
-} from "unwritten:interpreter:ast/entities/index";
+import { getTypeParameterIdsByTypes } from "unwritten:interpreter:ast/entities/index";
 import { getDeclarationId, getSymbolIdByDeclaration } from "unwritten:interpreter:ast/shared/id";
 import { getModifiersByDeclaration } from "unwritten:interpreter:ast/shared/modifiers";
 import { getNameByDeclaration } from "unwritten:interpreter:ast/shared/name";
 import { getPositionByDeclaration } from "unwritten:interpreter:ast/shared/position";
 import { getJSDocProperties } from "unwritten:interpreter/ast/jsdoc";
-import { assert } from "unwritten:utils:general";
+import { getEntityIds } from "unwritten:interpreter/ast/symbol";
 
-import {
-  getDeclaredTypeByTypeNode,
-  getResolvedTypeByType,
-  getResolvedTypeByTypeNode,
-  getTypeByResolvedAndDeclaredType
-} from "../type";
+import { getTypeByTypeNodeOrType } from "../type";
 
 import type { SignatureDeclaration, Signature as TSSignature } from "typescript";
 
@@ -22,7 +14,7 @@ import type { SignatureEntity, SignatureEntityKinds } from "unwritten:interprete
 import type { InterpreterContext } from "unwritten:type-definitions/context";
 
 
-export const createSignatureEntity = (ctx: InterpreterContext, signature: TSSignature, kind: SignatureEntityKinds): SignatureEntity => {
+export function createSignatureEntity(ctx: InterpreterContext, signature: TSSignature, kind: SignatureEntityKinds): SignatureEntity {
 
   // Implicit construct signatures have no declaration.
   const symbolId = signature.declaration && getSymbolIdByDeclaration(ctx, signature.declaration);
@@ -32,14 +24,8 @@ export const createSignatureEntity = (ctx: InterpreterContext, signature: TSSign
   const jsdocProperties = signature.declaration && getJSDocProperties(ctx, signature.declaration);
   const name = signature.declaration && getNameByDeclaration(ctx, signature.declaration);
 
-  const parameters = signature.getParameters().map(
-    parameter => createParameterEntity(ctx, parameter)
-  );
-
-  const typeParameters = signature.getTypeParameters()?.map(
-    typeParameter => createTypeParameterEntityByTypeParameter(ctx, typeParameter)
-  );
-
+  const parameters = getEntityIds(ctx, signature.getParameters());
+  const typeParameters = getTypeParameterIdsByTypes(ctx, signature.getTypeParameters());
   const returnType = getReturnTypeBySignature(ctx, signature);
 
   return {
@@ -55,28 +41,17 @@ export const createSignatureEntity = (ctx: InterpreterContext, signature: TSSign
     typeParameters
   };
 
-};
+}
 
 
 function getReturnTypeBySignature(ctx: InterpreterContext, signature: TSSignature) {
 
   const declaration = signature.getDeclaration() as SignatureDeclaration | undefined;
-  const tsReturnType = signature.getReturnType();
 
-  /**
-   * The type node of the declaration is the type annotation of a function.
-   * The declaration itself is the signature. Thats why we need to get the resolved type via the type node.
-   */
-  const declaredType = declaration?.type && getDeclaredTypeByTypeNode(ctx, declaration.type);
-  const resolvedType = declaration?.type
-    ? getResolvedTypeByTypeNode(ctx, declaration.type)
-    : getResolvedTypeByType(ctx, tsReturnType);
+  const type = getTypeByTypeNodeOrType(ctx, declaration?.type, signature.getReturnType());
 
-  const type = getTypeByResolvedAndDeclaredType(ctx, resolvedType, declaredType);
   const jsdocProperties = declaration && getJSDocProperties(ctx, declaration);
   const description = jsdocProperties?.returns?.[0]?.content;
-
-  assert(tsReturnType, "Function return type is missing.");
 
   return {
     description,

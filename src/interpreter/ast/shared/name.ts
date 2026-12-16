@@ -31,6 +31,6 @@ export function getNameByType(ctx: InterpreterContext, type: Type): Name | undef
 }
 
 
-export function getNameByTypeNode(ctx: InterpreterContext, typeNode: Node): Name | undefined {
+export function getNameByTypeNode(ctx: InterpreterContext, typeNode: Node): Name {
   return typeNode.getText();
 }

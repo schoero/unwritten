@@ -12,10 +12,10 @@ import {
 } from "unwritten:interpreter:typeguards/declarations";
 import { getJSDocProperties } from "unwritten:interpreter/ast/jsdoc";
 import { EntityKind } from "unwritten:interpreter/enums/entity";
-import { withCachedEntity } from "unwritten:interpreter/utils/ts";
+import { JSDocTagNames } from "unwritten:interpreter/enums/jsdoc";
 import { assert } from "unwritten:utils:general";
 
-import { getTypeByDeclaration, getTypeBySymbol } from "../type";
+import { getTypeBySymbol } from "../type";
 
 import type {
   ParameterDeclaration,
@@ -30,7 +30,7 @@ import type { PropertyEntity } from "unwritten:interpreter:type-definitions/enti
 import type { InterpreterContext } from "unwritten:type-definitions/context";
 
 
-export const createPropertyEntity = (ctx: InterpreterContext, symbol: Symbol): PropertyEntity => withCachedEntity(ctx, symbol, () => {
+export function createPropertyEntity(ctx: InterpreterContext, symbol: Symbol): PropertyEntity {
 
   const declaration = symbol.valueDeclaration ?? symbol.getDeclarations()?.[0];
 
@@ -65,7 +65,7 @@ export const createPropertyEntity = (ctx: InterpreterContext, symbol: Symbol): P
     type
   };
 
-});
+}
 
 
 function interpretPropertyDeclaration(ctx: InterpreterContext, declaration: ParameterDeclaration | PropertyAssignment | PropertyDeclaration | PropertySignature | ShorthandPropertyAssignment) { // ParameterDeclaration can also be a property when defined in a constructor
@@ -76,7 +76,6 @@ function interpretPropertyDeclaration(ctx: InterpreterContext, declaration: Para
   const modifiers = getModifiersByDeclaration(ctx, declaration);
   const jsdocProperties = getJSDocProperties(ctx, declaration);
   const initializer = getInitializerByDeclaration(ctx, declaration);
-  const type = getTypeByDeclaration(ctx, declaration);
 
   const optional = isPropertyAssignment(ctx, declaration) || isShorthandPropertyAssignment(ctx, declaration)
     ? undefined
@@ -93,8 +92,7 @@ function interpretPropertyDeclaration(ctx: InterpreterContext, declaration: Para
     modifiers,
     name,
     optional,
-    position,
-    type
+    position
   };
 
 }
@@ -102,4 +100,13 @@ function interpretPropertyDeclaration(ctx: InterpreterContext, declaration: Para
 function isSymbolOptional(ctx: InterpreterContext, symbol: Symbol): boolean {
   const { ts } = ctx.dependencies;
   return (symbol.getFlags() & ts.SymbolFlags.Optional) !== 0;
+}
+
+
+export function isEventPropertySymbol(ctx: InterpreterContext, symbol: Symbol): boolean {
+  const { ts } = ctx.dependencies;
+  const declaration = symbol.valueDeclaration ?? symbol.getDeclarations()?.[0];
+  return declaration !== undefined && ts.getJSDocTags(declaration).some(
+    tag => tag.tagName.text === JSDocTagNames.EventProperty
+  );
 }

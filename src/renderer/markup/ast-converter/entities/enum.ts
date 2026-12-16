@@ -1,3 +1,4 @@
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { convertDescriptionForDocumentation } from "unwritten:renderer:markup/ast-converter/shared/description";
 import { convertExamplesForDocumentation } from "unwritten:renderer:markup/ast-converter/shared/example";
 import { convertPositionForDocumentation } from "unwritten:renderer:markup/ast-converter/shared/position";
@@ -16,6 +17,7 @@ import { convertSeeTagsForDocumentation } from "unwritten:renderer/markup/ast-co
 import { registerAnchor } from "unwritten:renderer/markup/registry/registry";
 import { renderMemberContext } from "unwritten:renderer/markup/utils/context";
 import { renderEntityPrefix, spaceBetween } from "unwritten:renderer/markup/utils/renderer";
+import { getEntities } from "unwritten:utils/model";
 
 import type { EnumEntity, EnumMemberEntity, MergedEnumEntity } from "unwritten:interpreter:type-definitions/entities";
 import type { MarkupRenderContext } from "unwritten:renderer:markup/types-definitions/markup";
@@ -61,7 +63,7 @@ export function convertEnumEntityForTableOfContents(ctx: MarkupRenderContext, en
 }
 
 
-export function convertEnumEntityForDocumentation(ctx: MarkupRenderContext, enumEntity: EnumEntity | MergedEnumEntity): ConvertedEnumEntityForDocumentation {
+export function convertEnumEntityForDocumentation(ctx: MarkupRenderContext, enumEntity: EnumEntity | MergedEnumEntity, internal: boolean = false): ConvertedEnumEntityForDocumentation {
 
   const name = enumEntity.name;
   const symbolId = enumEntity.symbolId;
@@ -76,14 +78,14 @@ export function convertEnumEntityForDocumentation(ctx: MarkupRenderContext, enum
   const anchor = registerAnchor(ctx, prefixedDocumentationName, symbolId);
 
   const position = convertPositionForDocumentation(ctx, enumEntity.position);
-  const tags = convertTagsForDocumentation(ctx, enumEntity);
+  const tags = convertTagsForDocumentation(ctx, enumEntity, internal);
 
   const description = enumEntity.description && convertDescriptionForDocumentation(ctx, enumEntity.description);
   const remarks = enumEntity.remarks && convertRemarksForDocumentation(ctx, enumEntity.remarks);
   const example = enumEntity.example && convertExamplesForDocumentation(ctx, enumEntity.example);
   const see = enumEntity.see && convertSeeTagsForDocumentation(ctx, enumEntity.see);
 
-  const members = enumEntity.members.map(member => convertEnumMember(ctx, member));
+  const members = getEntities(ctx.model, enumEntity.members, EntityKind.EnumMember).map(member => convertEnumMember(ctx, member));
 
   return createSectionNode(
     getSectionType(enumEntity.kind),

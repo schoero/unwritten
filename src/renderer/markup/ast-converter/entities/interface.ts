@@ -1,3 +1,4 @@
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import {
   convertEventPropertyEntityForType,
   convertPropertyEntityForType,
@@ -32,6 +33,7 @@ import {
 } from "unwritten:renderer/markup/utils/filter";
 import { renderEntityPrefix } from "unwritten:renderer/markup/utils/renderer.js";
 import { getRenderConfig } from "unwritten:renderer/utils/config";
+import { getEntities } from "unwritten:utils/model";
 
 import type { InterfaceEntity, MergedInterfaceEntity } from "unwritten:interpreter:type-definitions/entities";
 import type { MarkupRenderContext } from "unwritten:renderer:markup/types-definitions/markup";
@@ -75,7 +77,7 @@ export function convertInterfaceEntityForTableOfContents(ctx: MarkupRenderContex
   return convertInterfaceEntityToAnchor(ctx, interfaceEntity);
 }
 
-export function convertInterfaceEntityForDocumentation(ctx: MarkupRenderContext, interfaceEntity: InterfaceEntity | MergedInterfaceEntity): ConvertedInterfaceEntityForDocumentation {
+export function convertInterfaceEntityForDocumentation(ctx: MarkupRenderContext, interfaceEntity: InterfaceEntity | MergedInterfaceEntity, internal: boolean = false): ConvertedInterfaceEntityForDocumentation {
 
   const renderConfig = getRenderConfig(ctx);
 
@@ -92,21 +94,22 @@ export function convertInterfaceEntityForDocumentation(ctx: MarkupRenderContext,
   const anchor = registerAnchor(ctx, prefixedDocumentationName, symbolId);
 
   const position = convertPositionForDocumentation(ctx, interfaceEntity.position);
-  const tags = convertTagsForDocumentation(ctx, interfaceEntity);
-  const typeParameters = convertTypeParameterEntitiesForDocumentation(ctx, interfaceEntity.typeParameters);
+  const tags = convertTagsForDocumentation(ctx, interfaceEntity, internal);
+  const typeParameterEntities = interfaceEntity.typeParameters && getEntities(ctx.model, interfaceEntity.typeParameters, EntityKind.TypeParameter);
+  const typeParameters = convertTypeParameterEntitiesForDocumentation(ctx, typeParameterEntities);
 
   const description = interfaceEntity.description && convertDescriptionForDocumentation(ctx, interfaceEntity.description);
   const remarks = interfaceEntity.remarks && convertRemarksForDocumentation(ctx, interfaceEntity.remarks);
   const examples = interfaceEntity.example && convertExamplesForDocumentation(ctx, interfaceEntity.example);
   const see = interfaceEntity.see && convertSeeTagsForDocumentation(ctx, interfaceEntity.see);
 
-  const propertyEntities = extendInterfaceEntityPropertiesWithHeritage(interfaceEntity, "properties");
-  const eventPropertyEntities = extendInterfaceEntityPropertiesWithHeritage(interfaceEntity, "events");
-  const constructSignatureEntities = extendInterfaceEntitySignaturesWithHeritage(interfaceEntity, "constructSignatures");
-  const callSignatureEntities = extendInterfaceEntitySignaturesWithHeritage(interfaceEntity, "callSignatures");
-  const methodSignatures = extendInterfaceEntitySignaturesWithHeritage(interfaceEntity, "methodSignatures");
-  const setterSignatures = extendInterfaceEntitySignaturesWithHeritage(interfaceEntity, "setterSignatures");
-  const getterSignatures = extendInterfaceEntitySignaturesWithHeritage(interfaceEntity, "getterSignatures");
+  const propertyEntities = extendInterfaceEntityPropertiesWithHeritage(ctx.model, interfaceEntity, "properties");
+  const eventPropertyEntities = extendInterfaceEntityPropertiesWithHeritage(ctx.model, interfaceEntity, "events");
+  const constructSignatureEntities = extendInterfaceEntitySignaturesWithHeritage(ctx.model, interfaceEntity, "constructSignatures");
+  const callSignatureEntities = extendInterfaceEntitySignaturesWithHeritage(ctx.model, interfaceEntity, "callSignatures");
+  const methodSignatures = extendInterfaceEntitySignaturesWithHeritage(ctx.model, interfaceEntity, "methodSignatures");
+  const setterSignatures = extendInterfaceEntitySignaturesWithHeritage(ctx.model, interfaceEntity, "setterSignatures");
+  const getterSignatures = extendInterfaceEntitySignaturesWithHeritage(ctx.model, interfaceEntity, "getterSignatures");
 
   const publicPropertyEntities = propertyEntities.filter(privateMemberFilter, ctx).filter(internalMemberFilter, ctx);
   const publicEventPropertyEntities = eventPropertyEntities.filter(privateMemberFilter, ctx).filter(internalMemberFilter, ctx);

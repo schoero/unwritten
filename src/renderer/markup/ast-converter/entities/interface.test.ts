@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 
-import { createInterfaceEntity } from "unwritten:interpreter/ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import {
   convertInterfaceEntityForDocumentation,
@@ -14,11 +15,13 @@ import {
   isSectionNode,
   isTitleNode
 } from "unwritten:renderer:markup/typeguards/renderer";
+import { BuiltInRenderers } from "unwritten:renderer/enums/renderer";
 import { renderNode } from "unwritten:renderer/index";
 import { compile } from "unwritten:tests:utils/compile";
 import { createRenderContext } from "unwritten:tests:utils/context";
 import { scope } from "unwritten:tests:utils/scope";
 import { assert } from "unwritten:utils/general";
+import { getEntity } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -39,11 +42,11 @@ scope("MarkupRenderer", TypeKind.Interface, () => {
       }
     `;
 
-    const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Interface")!;
-    const interfaceEntity = createInterfaceEntity(compilerContext, symbol);
-    const ctx = createRenderContext();
+    const interfaceEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.Interface);
+    const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
     const convertedInterfaceForTableOfContents = convertInterfaceEntityForTableOfContents(ctx, interfaceEntity);
     const convertedInterfaceForDocumentation = convertInterfaceEntityForDocumentation(ctx, interfaceEntity);
@@ -157,11 +160,11 @@ scope("MarkupRenderer", TypeKind.Interface, () => {
       }
     `;
 
-    const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Interface")!;
-    const interfaceEntity = createInterfaceEntity(compilerContext, symbol);
-    const ctx = createRenderContext();
+    const interfaceEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.Interface);
+    const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
     const convertedInterfaceForDocumentation = convertInterfaceEntityForDocumentation(ctx, interfaceEntity);
 

@@ -1,3 +1,4 @@
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import {
   convertEventPropertyEntityForType,
@@ -15,6 +16,7 @@ import {
   privateSignatureFilter
 } from "unwritten:renderer/markup/utils/filter";
 import { getRenderConfig } from "unwritten:renderer/utils/config";
+import { getEntities } from "unwritten:utils/model";
 
 import type { ObjectLikeTypes } from "unwritten:interpreter:type-definitions/types";
 import type { MarkupRenderContext } from "unwritten:renderer:markup/types-definitions/markup";
@@ -51,13 +53,20 @@ export function convertObjectTypeMultiline(
 
   const renderConfig = getRenderConfig(ctx);
 
+  const accessors = getEntities(ctx.model, objectLikeType.accessors, EntityKind.Accessor);
+
   const constructSignatures = objectLikeType.constructSignatures.filter(privateSignatureFilter, ctx).filter(internalSignatureFilter, ctx);
   const callSignatures = objectLikeType.callSignatures.filter(privateSignatureFilter, ctx).filter(internalSignatureFilter, ctx);
-  const properties = objectLikeType.properties.filter(privateMemberFilter, ctx).filter(internalMemberFilter, ctx);
-  const methods = objectLikeType.methods.filter(privateMemberFilter, ctx).filter(internalMemberFilter, ctx);
-  const setters = objectLikeType.setters.filter(privateMemberFilter, ctx).filter(internalMemberFilter, ctx);
-  const getters = objectLikeType.getters.filter(privateMemberFilter, ctx).filter(internalMemberFilter, ctx);
-  const events = objectLikeType.events.filter(privateMemberFilter, ctx).filter(internalMemberFilter, ctx);
+  const properties = getEntities(ctx.model, objectLikeType.properties, EntityKind.Property).filter(privateMemberFilter, ctx)
+    .filter(internalMemberFilter, ctx);
+  const methods = getEntities(ctx.model, objectLikeType.methods, EntityKind.Method).filter(privateMemberFilter, ctx)
+    .filter(internalMemberFilter, ctx);
+  const setters = accessors.flatMap(accessor => accessor.setter ?? []).filter(privateMemberFilter, ctx)
+    .filter(internalMemberFilter, ctx);
+  const getters = accessors.flatMap(accessor => accessor.getter ?? []).filter(privateMemberFilter, ctx)
+    .filter(internalMemberFilter, ctx);
+  const events = getEntities(ctx.model, objectLikeType.events, EntityKind.Property).filter(privateMemberFilter, ctx)
+    .filter(internalMemberFilter, ctx);
 
   const convertedConstructSignatures = constructSignatures.map(
     constructSignature => {

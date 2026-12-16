@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { createClassEntity } from "unwritten:interpreter/ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
 import { EntityKind } from "unwritten:interpreter/enums/entity";
 import {
   convertClassEntityForDocumentation,
@@ -12,11 +12,13 @@ import {
   isSectionNode,
   isTitleNode
 } from "unwritten:renderer:markup/typeguards/renderer";
+import { BuiltInRenderers } from "unwritten:renderer/enums/renderer";
 import { renderNode } from "unwritten:renderer/markup/html/index";
 import { compile } from "unwritten:tests:utils/compile";
 import { createRenderContext } from "unwritten:tests:utils/context";
 import { scope } from "unwritten:tests:utils/scope";
 import { assert } from "unwritten:utils/general";
+import { getEntity } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -38,12 +40,12 @@ scope("MarkupRenderer", EntityKind.Class, () => {
       }
     `;
 
-    const { ctx: compilerContext, exportedSymbols, fileSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, fileSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Class")!;
-    const classEntity = createClassEntity(compilerContext, symbol);
+    const classEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.Class);
 
-    const ctx = createRenderContext();
+    const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
     const convertedClassForTableOfContents = convertClassEntityForTableOfContents(ctx, classEntity);
     const convertedClassForDocumentation = convertClassEntityForDocumentation(ctx, classEntity);
@@ -134,12 +136,12 @@ scope("MarkupRenderer", EntityKind.Class, () => {
       }
     `;
 
-    const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Class")!;
-    const classEntity = createClassEntity(compilerContext, symbol);
+    const classEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.Class);
 
-    const ctx = createRenderContext();
+    const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
     const convertedClassForDocumentation = convertClassEntityForDocumentation(ctx, classEntity);
 
@@ -182,12 +184,12 @@ scope("MarkupRenderer", EntityKind.Class, () => {
       }
     `;
 
-    const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Class")!;
-    const classEntity = createClassEntity(compilerContext, symbol);
+    const classEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.Class);
 
-    const ctx = createRenderContext();
+    const ctx = createRenderContext(BuiltInRenderers.HTML, model);
     ctx.config.renderConfig.html.renderClassMemberTitles = true;
 
     const convertedClassForTableOfContents = convertClassEntityForTableOfContents(ctx, classEntity);

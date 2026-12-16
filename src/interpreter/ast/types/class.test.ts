@@ -1,10 +1,12 @@
 import { assert, expect, it } from "vitest";
 
-import { createTypeAliasEntity } from "unwritten:interpreter:ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
 import { isJSDocText } from "unwritten:typeguards/jsdoc";
+import { getEntity, resolveType } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -18,14 +20,15 @@ scope("Interpreter", TypeKind.Class, () => {
       export type ClassType = InstanceType<typeof Class>;
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "ClassType")!;
-    const exportedClassType = createTypeAliasEntity(ctx, symbol);
+    const exportedClassType = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     it("should be able to parse a class type", () => {
+      const resolvedType = resolveType(model, exportedClassType.type);
       assert(exportedClassType.type.kind === TypeKind.TypeReference);
-      expect(exportedClassType.type.type!.kind).toBe(TypeKind.Class);
+      expect(resolvedType.kind).toBe(TypeKind.Class);
     });
 
   }
@@ -39,15 +42,16 @@ scope("Interpreter", TypeKind.Class, () => {
       export type ClassType = InstanceType<typeof Class>;
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "ClassType")!;
-    const exportedClassType = createTypeAliasEntity(ctx, symbol);
+    const exportedClassType = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     it("should have one property", () => {
+      const resolvedType = resolveType(model, exportedClassType.type);
       assert(exportedClassType.type.kind === TypeKind.TypeReference);
-      assert(exportedClassType.type.type!.kind === TypeKind.Class);
-      expect(exportedClassType.type.type.properties).toHaveLength(1);
+      assert(resolvedType.kind === TypeKind.Class);
+      expect(resolvedType.properties).toHaveLength(1);
     });
 
   }
@@ -65,23 +69,27 @@ scope("Interpreter", TypeKind.Class, () => {
       export type ClassType = InstanceType<typeof Class>;
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "ClassType")!;
-    const exportedClassType = createTypeAliasEntity(ctx, symbol);
+    const exportedClassType = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     it("should have one property", () => {
+      const resolvedType = resolveType(model, exportedClassType.type);
       assert(exportedClassType.type.kind === TypeKind.TypeReference);
-      assert(exportedClassType.type.type?.kind === TypeKind.Class);
+      assert(resolvedType.kind === TypeKind.Class);
 
-      expect(exportedClassType.type.type.events).toBeDefined();
-      expect(exportedClassType.type.type.events).toHaveLength(1);
-      expect(exportedClassType.type.type.events[0].name).toBe("event");
+      expect(resolvedType.events).toBeDefined();
+      expect(resolvedType.events).toHaveLength(1);
+      expect(getEntity(model, resolvedType.events[0], EntityKind.Property).name).toBe("event");
 
-      assert(isJSDocText(exportedClassType.type.type.events[0].description![0]));
-      expect(exportedClassType.type.type.events[0].description![0].text).toBe("Event description");
+      {
+        const jsdocText = getEntity(model, resolvedType.events[0], EntityKind.Property).description![0];
+        assert(isJSDocText(jsdocText));
+        expect(jsdocText.text).toBe("Event description");
+      }
 
-      expect(exportedClassType.type.type.properties).toHaveLength(0);
+      expect(resolvedType.properties).toHaveLength(0);
     });
 
   }

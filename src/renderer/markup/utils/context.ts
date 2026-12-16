@@ -1,5 +1,6 @@
 import { getRenderConfig } from "unwritten:renderer/utils/config";
 
+import type { SymbolId, TypeId } from "unwritten:interpreter:type-definitions/shared";
 import type { MarkupRenderContext } from "unwritten:renderer/markup/types-definitions/markup";
 
 
@@ -29,10 +30,33 @@ export function withIndentation<RenderContext extends MarkupRenderContext, Retur
 }
 
 export function withMemberContext<RenderContext extends MarkupRenderContext, ReturnType>(ctx: RenderContext, contextName: string, callback: (ctx: RenderContext) => ReturnType): ReturnType {
-  ctx.memberContext.push(contextName);
-  const result = callback(ctx);
-  ctx.memberContext.pop();
-  return result;
+  const memberContext = ctx.memberContext;
+  ctx.memberContext = [...memberContext, contextName];
+  try {
+    return callback(ctx);
+  } finally {
+    ctx.memberContext = memberContext;
+  }
+}
+
+export function withTypeExpansion<RenderContext extends MarkupRenderContext, ReturnType>(ctx: RenderContext, typeId: TypeId, callback: (ctx: RenderContext) => ReturnType): ReturnType {
+  const expandingTypeIds = ctx.expandingTypeIds;
+  ctx.expandingTypeIds = [...expandingTypeIds, typeId];
+  try {
+    return callback(ctx);
+  } finally {
+    ctx.expandingTypeIds = expandingTypeIds;
+  }
+}
+
+export function withNamespace<RenderContext extends MarkupRenderContext, ReturnType>(ctx: RenderContext, namespaceId: SymbolId, callback: (ctx: RenderContext) => ReturnType): ReturnType {
+  const namespaceIds = ctx.namespaceIds;
+  ctx.namespaceIds = [...namespaceIds, namespaceId];
+  try {
+    return callback(ctx);
+  } finally {
+    ctx.namespaceIds = namespaceIds;
+  }
 }
 
 export function withNesting<RenderContext extends MarkupRenderContext, ReturnType>(ctx: RenderContext, callback: (ctx: RenderContext) => ReturnType): ReturnType {

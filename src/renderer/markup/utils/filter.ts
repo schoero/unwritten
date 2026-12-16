@@ -12,19 +12,22 @@ import type { MarkupRenderContext } from "unwritten:renderer/markup/types-defini
 
 
 export function filterExportableEntities(ctx: MarkupRenderContext, entities: ExportableEntity[]): ExportableEntity[] {
+  return entities.filter(entity => isRenderedEntity(ctx, entity));
+}
+
+export function isRenderedEntity(ctx: MarkupRenderContext, entity: ExportableEntity): boolean {
 
   const renderInternal = ctx.config.renderConfig[ctx.renderer.name].renderInternalEntities;
 
   if(renderInternal){
-    return entities;
+    return true;
   }
 
-  return entities.filter(entity => {
-    if(isFunctionLikeEntity(entity)){
-      return entity.signatures.every(signature => !signature.internal);
-    }
-    return !entity.internal;
-  });
+  if(isFunctionLikeEntity(entity)){
+    return entity.signatures.every(signature => !signature.internal);
+  }
+
+  return !entity.internal;
 
 }
 

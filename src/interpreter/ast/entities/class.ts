@@ -1,11 +1,4 @@
-import {
-  createConstructorEntity,
-  createGetterEntity,
-  createMethodEntity,
-  createPropertyEntity,
-  createSetterEntity,
-  createTypeParameterEntityByDeclaration
-} from "unwritten:interpreter:ast/entities/index";
+import { getTypeParameterIdsByDeclarations, isEventPropertySymbol } from "unwritten:interpreter:ast/entities/index";
 import { getDeclarationId, getSymbolId, getTypeId } from "unwritten:interpreter:ast/shared/id";
 import { getModifiersByDeclaration } from "unwritten:interpreter:ast/shared/modifiers";
 import { getNameBySymbol } from "unwritten:interpreter:ast/shared/name";
@@ -20,19 +13,20 @@ import {
   isSetterDeclaration
 } from "unwritten:interpreter:typeguards/declarations";
 import { getJSDocProperties } from "unwritten:interpreter/ast/jsdoc";
+import { getMemberIds } from "unwritten:interpreter/ast/symbol";
 import { EntityKind } from "unwritten:interpreter/enums/entity";
-import { withCachedEntity, withLockedSymbol } from "unwritten:interpreter/utils/ts";
+import { getSymbolByDeclaration } from "unwritten:interpreter/utils/ts";
 import { isExpressionType } from "unwritten:typeguards/types";
 import { assert } from "unwritten:utils:general";
 
-import type { ClassLikeDeclaration, HeritageClause, NodeArray, Symbol } from "typescript";
+import type { ClassElement, ClassLikeDeclaration, HeritageClause, NodeArray, Symbol } from "typescript";
 
 import type { ClassEntity } from "unwritten:interpreter:type-definitions/entities";
 import type { ExpressionType } from "unwritten:interpreter:type-definitions/types";
 import type { InterpreterContext } from "unwritten:type-definitions/context";
 
 
-export const createClassEntity = (ctx: InterpreterContext, symbol: Symbol): ClassEntity => withCachedEntity(ctx, symbol, () => withLockedSymbol(ctx, symbol, () => {
+export function createClassEntity(ctx: InterpreterContext, symbol: Symbol): ClassEntity {
 
   const declaration = symbol.valueDeclaration ?? symbol.getDeclarations()?.[0];
 
@@ -44,23 +38,19 @@ export const createClassEntity = (ctx: InterpreterContext, symbol: Symbol): Clas
   const symbolId = getSymbolId(ctx, symbol);
   const name = getNameBySymbol(ctx, symbol);
 
-  const constructorDeclarations = getSymbolsByTypeFromClassLikeDeclaration(ctx, declaration, isConstructorDeclaration);
-  const getterDeclarations = getSymbolsByTypeFromClassLikeDeclaration(ctx, declaration, isGetterDeclaration);
-  const setterDeclarations = getSymbolsByTypeFromClassLikeDeclaration(ctx, declaration, isSetterDeclaration);
-  const methodDeclarations = getSymbolsByTypeFromClassLikeDeclaration(ctx, declaration, isMethodDeclaration);
-  const propertyDeclarations = getSymbolsByTypeFromClassLikeDeclaration(ctx, declaration, isPropertyDeclaration);
+  const constructorSymbols = getMemberSymbols(ctx, declaration, member => isConstructorDeclaration(ctx, member));
+  const accessorSymbols = getMemberSymbols(ctx, declaration, member => isGetterDeclaration(ctx, member) || isSetterDeclaration(ctx, member));
+  const methodSymbols = getMemberSymbols(ctx, declaration, member => isMethodDeclaration(ctx, member));
+  const propertySymbols = getMemberSymbols(ctx, declaration, member => isPropertyDeclaration(ctx, member));
 
-  const ctor = constructorDeclarations.map(symbol => createConstructorEntity(ctx, symbol))[0];
-  const getters = getterDeclarations.map(symbol => createGetterEntity(ctx, symbol));
-  const setters = setterDeclarations.map(symbol => createSetterEntity(ctx, symbol));
-  const methods = methodDeclarations.map(symbol => createMethodEntity(ctx, symbol));
-  const allProperties = propertyDeclarations.map(symbol => createPropertyEntity(ctx, symbol));
-
-  const properties = allProperties.filter(property => property.eventProperty === undefined);
-  const events = allProperties.filter(property => property.eventProperty === true);
+  const ctor = getMemberIds(ctx, constructorSymbols)[0];
+  const accessors = getMemberIds(ctx, accessorSymbols);
+  const methods = getMemberIds(ctx, methodSymbols);
+  const properties = getMemberIds(ctx, propertySymbols.filter(property => !isEventPropertySymbol(ctx, property)));
+  const events = getMemberIds(ctx, propertySymbols.filter(property => isEventPropertySymbol(ctx, property)));
 
   const heritage = declaration.heritageClauses && parseHeritageClauses(ctx, declaration.heritageClauses);
-  const typeParameters = declaration.typeParameters?.map(typeParameter => createTypeParameterEntityByDeclaration(ctx, typeParameter));
+  const typeParameters = getTypeParameterIdsByDeclarations(ctx, declaration.typeParameters);
   const position = getPositionByDeclaration(ctx, declaration);
   const jsdocProperties = getJSDocProperties(ctx, declaration);
   const modifiers = getModifiersByDeclaration(ctx, declaration);
@@ -69,10 +59,10 @@ export const createClassEntity = (ctx: InterpreterContext, symbol: Symbol): Clas
 
   return {
     ...jsdocProperties,
+    accessors,
     ctor,
     declarationId,
     events,
-    getters,
     heritage,
     kind,
     methods,
@@ -80,38 +70,25 @@ export const createClassEntity = (ctx: InterpreterContext, symbol: Symbol): Clas
     name,
     position,
     properties,
-    setters,
     symbolId,
     typeId,
     typeParameters
   };
 
-}));
+}
 
 
-function getSymbolsByTypeFromClassLikeDeclaration(
+function getMemberSymbols(
   ctx: InterpreterContext,
   classLikeDeclaration: ClassLikeDeclaration,
-  filter:
-    | typeof isConstructorDeclaration
-    | typeof isGetterDeclaration
-    | typeof isMethodDeclaration
-    | typeof isPropertyDeclaration
-    | typeof isSetterDeclaration
-) {
+  filter: (member: ClassElement) => boolean
+): Symbol[] {
 
-  const declarations = classLikeDeclaration.members.filter(member => filter(ctx, member));
+  const symbols = classLikeDeclaration.members
+    .filter(filter)
+    .flatMap(member => getSymbolByDeclaration(ctx, member) ?? []);
 
-  const symbols = declarations.reduce<Symbol[]>((acc, declaration) => {
-    // @ts-expect-error - Internal API
-    const symbol = ctx.checker.getSymbolAtLocation(classLikeDeclaration) ?? declaration.symbol;
-    if(symbol !== undefined && acc.includes(symbol) === false){
-      acc.push(symbol);
-    }
-    return acc;
-  }, []);
-
-  return symbols;
+  return [...new Set(symbols)];
 
 }
 

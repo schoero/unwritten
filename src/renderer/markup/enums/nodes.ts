@@ -1,7 +1,6 @@
 export enum ASTNodeKinds {
   Anchor = "Anchor",
   Bold = "Bold",
-  Conditional = "Conditional",
   Container = "Container",
   InlineTitle = "InlineTitle",
   Italic = "Italic",

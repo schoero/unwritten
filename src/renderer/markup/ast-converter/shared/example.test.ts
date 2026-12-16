@@ -1,12 +1,15 @@
 import { expect, it } from "vitest";
 
-import { createTypeAliasEntity } from "unwritten:interpreter/ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { JSDocTagNames } from "unwritten:interpreter/enums/jsdoc";
 import { convertExamplesForDocumentation } from "unwritten:renderer:markup/ast-converter/shared/example";
+import { BuiltInRenderers } from "unwritten:renderer/enums/renderer";
 import { compile } from "unwritten:tests:utils/compile";
 import { createRenderContext } from "unwritten:tests:utils/context";
 import { scope } from "unwritten:tests:utils/scope";
 import { assert } from "unwritten:utils/general";
+import { getEntity } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -22,11 +25,11 @@ scope("MarkupRenderer", JSDocTagNames.Example, () => {
       export type Test = true;
     `;
 
-    const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Test")!;
-    const typeAliasEntity = createTypeAliasEntity(compilerContext, symbol);
-    const ctx = createRenderContext();
+    const typeAliasEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.TypeAlias);
+    const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
     assert(typeAliasEntity.example);
 
@@ -65,11 +68,11 @@ scope("MarkupRenderer", JSDocTagNames.Example, () => {
       export type Test = true;
     `;
 
-    const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Test")!;
-    const typeAliasEntity = createTypeAliasEntity(compilerContext, symbol);
-    const ctx = createRenderContext();
+    const typeAliasEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.TypeAlias);
+    const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
     assert(typeAliasEntity.example);
 

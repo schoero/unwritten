@@ -1,15 +1,18 @@
 import { expect, it } from "vitest";
 
-import { createTypeAliasEntity } from "unwritten:interpreter/ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import {
   convertIntersectionTypeInline,
   convertIntersectionTypeMultiline
 } from "unwritten:renderer:markup/ast-converter/types/index";
 import { renderNode } from "unwritten:renderer:markup/html/index";
+import { BuiltInRenderers } from "unwritten:renderer/enums/renderer";
 import { compile } from "unwritten:tests:utils/compile";
 import { createRenderContext } from "unwritten:tests:utils/context";
 import { scope } from "unwritten:tests:utils/scope";
+import { getEntity, resolveType } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 import type { IntersectionType } from "unwritten:interpreter:type-definitions/types";
@@ -23,12 +26,12 @@ scope("MarkupRenderer", TypeKind.Intersection, () => {
       export type Type = string & { prop: number };
     `;
 
-    const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Type")!;
-    const typeAliasEntity = createTypeAliasEntity(compilerContext, symbol);
-    const type = typeAliasEntity.type;
-    const ctx = createRenderContext();
+    const typeAliasEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.TypeAlias);
+    const type = resolveType(model, typeAliasEntity.type);
+    const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
     const convertedInlineType = convertIntersectionTypeInline(ctx, type as IntersectionType);
     const convertedMultilineType = convertIntersectionTypeMultiline(ctx, type as IntersectionType);

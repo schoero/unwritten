@@ -3,6 +3,5 @@ import type { Complete } from "unwritten:type-definitions/utils";
 
 
 export const defaultJSONRenderConfig: Complete<JSONRenderConfig> = {
-  includeIds: false,
   indentation: "  "
 };

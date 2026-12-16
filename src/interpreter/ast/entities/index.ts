@@ -1,4 +1,4 @@
-export * from "./circular";
+export * from "./accessor";
 export * from "./class";
 export * from "./constructor";
 export * from "./enum";
@@ -17,5 +17,4 @@ export * from "./signature";
 export * from "./source-file";
 export * from "./type-alias";
 export * from "./type-parameter";
-export * from "./unresolved";
 export * from "./variable";
