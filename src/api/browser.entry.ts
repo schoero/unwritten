@@ -18,6 +18,12 @@ import type { BrowserAPIOptions } from "unwritten:type-definitions/options";
 import type { UnwrittenOutput } from "unwritten:type-definitions/unwritten";
 
 
+// Custom renderers receive the model and read it with these accessors.
+export type { Model } from "unwritten:interpreter:type-definitions/model";
+export type { DeclarationId, SymbolId, TypeId } from "unwritten:interpreter:type-definitions/shared";
+export { getEntities, getEntity, getStoredType, resolveType } from "unwritten:utils/model";
+
+
 export async function unwritten(program: Program, options?: BrowserAPIOptions): Promise<UnwrittenOutput> {
 
   // logger

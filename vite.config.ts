@@ -11,7 +11,7 @@ export default defineConfig(<RuntimeConfig>{
   build: {
     emptyOutDir: true,
     lib: {
-      entry: ["/src/bin/index.ts"],
+      entry: ["/src/bin/index.ts", "/src/api/node.entry.ts"],
       formats: ["es"]
     },
     minify: false,
