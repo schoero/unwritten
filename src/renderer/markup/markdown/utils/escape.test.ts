@@ -65,6 +65,54 @@ scope("Renderer", "Render abstraction", () => {
       `);
     });
 
+    it("should not escape links whose label is an inline code block", () => {
+      const testString = md`
+        see [\`Foo\`](https://example.com) and [ more ]
+      `;
+      expect(escapeMarkdown(testString)).toBe(md`
+        see [\`Foo\`](https://example.com) and \\[ more \\]
+      `);
+    });
+
+    it("should only close inline code blocks on a backtick run of the same length", () => {
+      const testString = md`
+        Use \`\`a\`\`\` then [ a ] and \`y\`
+      `;
+      expect(escapeMarkdown(testString)).toBe(md`
+        Use \`\`a\`\`\` then \\[ a \\] and \`y\`
+      `);
+    });
+
+    it("should not continue inline code blocks across empty lines", () => {
+      const testString = md`
+        unclosed \` [ a ]
+
+        then [ b ] and \`
+      `;
+      expect(escapeMarkdown(testString)).toBe(md`
+        unclosed \` \\[ a \\]
+
+        then \\[ b \\] and \`
+      `);
+    });
+
+    it("should only close code fences on a fence at least as long as the opening fence", () => {
+      const testString = md`
+        \`\`\`\`ts
+        \`\`\`
+        inside [ and ] should not be escaped
+        \`\`\`\`
+        outside [ and ] should be escaped
+      `;
+      expect(escapeMarkdown(testString)).toBe(md`
+        \`\`\`\`ts
+        \`\`\`
+        inside [ and ] should not be escaped
+        \`\`\`\`
+        outside \\[ and \\] should be escaped
+      `);
+    });
+
     it("should keep all lines after a code fence", () => {
       const testString = md`
         before

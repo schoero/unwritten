@@ -8,36 +8,27 @@ function escapeString(text: string): string {
   return escapedText;
 }
 
-function escapeOutside(text: string, regex: RegExp, escapeText: (text: string) => string, escapeMatch: (match: RegExpExecArray) => string): string {
+// A closing fence must be at least as long as the opening fence and contain nothing else.
+const codeFenceRegex = /^([\t ]*(`{3,})(\w*)[^\n]*\n)([\s\S]*?)(^[\t ]*\2`*[\t ]*$)/gm;
 
-  let result = "";
-  let lastIndex = 0;
+// A code span closes only on a backtick run of the same length and can't span a blank line.
+const codeSpanRegex = /(?<!`)(`+)(?!`)(?:(?!\n[\t ]*\n)[\s\S])*?(?<!`)\1(?!`)/g;
 
-  for(const match of text.matchAll(regex)){
-    result += escapeText(text.slice(lastIndex, match.index));
-    result += escapeMatch(match);
-    lastIndex = match.index + match[0].length;
-  }
-
-  return result + escapeText(text.slice(lastIndex));
-
-}
-
-export function escapeCodeSpans(text: string): string {
-  const codeSpanRegex = /(`+)[\s\S]*?\1/g;
-  return escapeOutside(text, codeSpanRegex, escapeString, ([codeSpan]) => codeSpan);
-}
-
-export function escapeCodeFences(text: string): string {
-  const codeFenceRegex = /^([\t ]*```(\w*)[^\n]*\n)([\s\S]*?)(^[\t ]*```)/gm;
-  return escapeOutside(text, codeFenceRegex, escapeCodeSpans, ([_, startFence, language, code, endFence]) => {
-    const escapedCode = language === "md" || language === "markdown"
-      ? escapeMarkdown(code)
-      : code;
-    return `${startFence}${escapedCode}${endFence}`;
-  });
-}
-
+// Code is swapped for placeholders instead of escaping the text around it piece by piece, so that brackets are escaped with the whole line in view, e.g. a link whose label is a code span.
 export function escapeMarkdown(text: string): string {
-  return escapeCodeFences(text);
+
+  const code: string[] = [];
+  const mask = (replacement: string) => `\0${code.push(replacement) - 1}\0`;
+
+  const maskedText = text
+    .replace(codeFenceRegex, (_, startFence: string, _ticks: string, language: string, content: string, endFence: string) => {
+      const escapedContent = language === "md" || language === "markdown"
+        ? escapeMarkdown(content)
+        : content;
+      return mask(`${startFence}${escapedContent}${endFence}`);
+    })
+    .replace(codeSpanRegex, codeSpan => mask(codeSpan));
+
+  return escapeString(maskedText).replace(/\0(\d+)\0/g, (_, index: string) => code[Number(index)]);
+
 }
