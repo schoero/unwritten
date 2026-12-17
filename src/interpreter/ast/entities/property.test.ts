@@ -6,7 +6,7 @@ import { TypeKind } from "unwritten:interpreter/enums/type";
 import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
 import { isJSDocText } from "unwritten:typeguards/jsdoc";
-import { isObjectType, isStringLiteralType, isTypeReferenceType } from "unwritten:typeguards/types";
+import { isObjectType, isStringLiteralType, isTypeLiteralType, isTypeReferenceType } from "unwritten:typeguards/types";
 import { getEntities, getEntity, resolveType } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
@@ -299,6 +299,85 @@ scope("Interpreter", EntityKind.Property, () => {
       assert(isObjectType(instanceType));
       const value = getEntities(model, instanceType.properties, EntityKind.Property).find(property => property.name === "value")!;
       expect(value.type.kind).toBe(TypeKind.Number);
+    });
+
+  }
+
+  {
+
+    const testFileContent = ts`
+      interface Interface {
+        get getter(): string;
+        /** Method description */
+        method(): void;
+        optionalMethod?(): void;
+      }
+      type Mapped<T> = { [Key in keyof T]: T[Key] };
+      export type Unchanged = Mapped<Interface>;
+      export type AllOptional = Partial<Interface>;
+      export type AllRequired = Required<Interface>;
+    `;
+
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
+
+    const getPropertiesOfTypeAlias = (name: string) => {
+      const symbol = exportedSymbols.find(s => s.name === name)!;
+      const typeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
+      const type = resolveType(model, typeAlias.type);
+      assert(isTypeLiteralType(type));
+      return getEntities(model, type.properties, EntityKind.Property);
+    };
+
+    it.each(["Unchanged", "AllOptional", "AllRequired"])("should support methods and getters that became properties of the mapped type of `%s`", name => {
+      const [getter, method, optionalMethod] = getPropertiesOfTypeAlias(name);
+      expect(getter.name).toBe("getter");
+      expect(method.name).toBe("method");
+      const description = method.description![0];
+      assert(isJSDocText(description));
+      expect(description.text).toBe("Method description");
+      expect(optionalMethod.name).toBe("optionalMethod");
+    });
+
+    it("should use the type of a method instead of its return type", () => {
+      const [getter, method] = getPropertiesOfTypeAlias("AllRequired");
+      expect(resolveType(model, getter.type).kind).toBe(TypeKind.String);
+      expect(resolveType(model, method.type).kind).toBe(TypeKind.Function);
+    });
+
+    it("should use the optionality of the mapped type instead of the one of the declaration", () => {
+      expect(getPropertiesOfTypeAlias("Unchanged").map(property => property.optional)).toStrictEqual([false, false, true]);
+      expect(getPropertiesOfTypeAlias("AllOptional").map(property => property.optional)).toStrictEqual([true, true, true]);
+      expect(getPropertiesOfTypeAlias("AllRequired").map(property => property.optional)).toStrictEqual([false, false, false]);
+    });
+
+  }
+
+  {
+
+    const testFileContent = ts`
+      function func() {}
+      func.assigned = 1;
+      enum Enum { Member }
+      namespace Namespace {
+        export function namespaceFunction() {}
+      }
+      export type Func = Pick<typeof func, "assigned">;
+      export type EnumObject = Pick<typeof Enum, "Member">;
+      export type NamespaceObject = Pick<typeof Namespace, "namespaceFunction">;
+    `;
+
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
+
+    it.each([
+      ["Func", "assigned"],
+      ["EnumObject", "Member"],
+      ["NamespaceObject", "namespaceFunction"]
+    ])("should support the properties of `%s` that are not declared as properties", (typeAliasName, propertyName) => {
+      const symbol = exportedSymbols.find(s => s.name === typeAliasName)!;
+      const typeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
+      const type = resolveType(model, typeAlias.type);
+      assert(isTypeLiteralType(type));
+      expect(getEntities(model, type.properties, EntityKind.Property).map(property => property.name)).toStrictEqual([propertyName]);
     });
 
   }
