@@ -11,7 +11,7 @@ export default defineConfig(<RuntimeConfig>{
   build: {
     emptyOutDir: true,
     lib: {
-      entry: ["/src/api/browser.entry.ts"],
+      entry: ["src/api/browser.entry.ts"],
       formats: ["es"]
     },
     minify: false,
