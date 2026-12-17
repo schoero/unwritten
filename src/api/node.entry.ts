@@ -18,10 +18,7 @@ import type { APIOptions } from "unwritten:type-definitions/options";
 import type { UnwrittenOutput } from "unwritten:type-definitions/unwritten";
 
 
-// Custom renderers receive the model and read it with these accessors.
-export type { Model } from "unwritten:interpreter:type-definitions/model";
-export type { DeclarationId, SymbolId, TypeId } from "unwritten:interpreter:type-definitions/shared";
-export { getEntities, getEntity, getStoredType, resolveType } from "unwritten:utils/model";
+export * from "unwritten:api/custom-renderer";
 
 
 export async function unwritten(entryFilePaths: string[] | string, options?: APIOptions): Promise<UnwrittenOutput> {
