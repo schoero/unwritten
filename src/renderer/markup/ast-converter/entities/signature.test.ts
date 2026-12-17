@@ -17,6 +17,7 @@ import {
 } from "unwritten:renderer:markup/typeguards/renderer";
 import { getSectionType } from "unwritten:renderer:markup/types-definitions/sections";
 import { BuiltInRenderers } from "unwritten:renderer/enums/renderer";
+import { withMemberContext } from "unwritten:renderer/markup/utils/context";
 import { implicitSignatureFilter } from "unwritten:renderer/markup/utils/filter";
 import { compile } from "unwritten:tests:utils/compile";
 import { createRenderContext } from "unwritten:tests:utils/context";
@@ -24,6 +25,7 @@ import { scope } from "unwritten:tests:utils/scope";
 import { getEntity, resolveType } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
+import type { SignatureEntity } from "unwritten:interpreter:type-definitions/entities";
 import type { ObjectLiteralType } from "unwritten:interpreter:type-definitions/types";
 
 
@@ -351,6 +353,41 @@ scope("MarkupRenderer", "Signature", () => {
       assert(isSectionNode(convertedSignatureForDocumentation));
       assert(isTitleNode(convertedSignatureForDocumentation.title));
       expect(renderNode(ctx, convertedSignatureForDocumentation.title.title)).toBe("testSignature(T)");
+    });
+
+  }
+
+  {
+
+    const testFileContent = ts`
+      export class Class {
+        constructor(a: string) {}
+      }
+      export function constructor(b: string): void {}
+    `;
+
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
+
+    const classSymbol = exportedSymbols.find(s => s.name === "Class")!;
+    const functionSymbol = exportedSymbols.find(s => s.name === "constructor")!;
+    const classEntity = getEntity(model, getSymbolId(compilerContext, classSymbol), EntityKind.Class);
+    const constructorEntity = getEntity(model, classEntity.ctor!, EntityKind.Constructor);
+    const functionEntity = getEntity(model, getSymbolId(compilerContext, functionSymbol), EntityKind.Function);
+    const ctx = createRenderContext(BuiltInRenderers.HTML, model);
+
+    const renderSignatureTitle = (parentName: string, signatures: SignatureEntity[]) => {
+      const signatureEntity = signatures.filter(implicitSignatureFilter)[0];
+      const convertedSignature = withMemberContext(ctx, parentName, ctx => convertSignatureEntityForDocumentation(ctx, signatureEntity));
+      assert(isTitleNode(convertedSignature.title));
+      return renderNode(ctx, convertedSignature.title.title);
+    };
+
+    it("should render the constructor of a class with the `new` keyword", () => {
+      expect(renderSignatureTitle("Class", constructorEntity.signatures)).toBe("new Class(a)");
+    });
+
+    it("should not render a function named `constructor` as a constructor", () => {
+      expect(renderSignatureTitle("Namespace", functionEntity.signatures)).toBe("Namespace.constructor(b)");
     });
 
   }

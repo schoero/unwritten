@@ -46,6 +46,7 @@ import {
 import { registerAnchor, registerAnonymousAnchor } from "unwritten:renderer/markup/registry/registry";
 import { isRenderParentNamesEnabled, renderMemberContext } from "unwritten:renderer/markup/utils/context";
 import { getRenderConfig } from "unwritten:renderer/utils/config";
+import { isClassConstructorSignatureEntity } from "unwritten:typeguards/entities";
 import { getEntities } from "unwritten:utils/model";
 
 import type { ExplicitSignatureEntity, SignatureEntity } from "unwritten:interpreter:type-definitions/entities";
@@ -184,7 +185,7 @@ function convertSignature(ctx: MarkupRenderContext, signatureEntity: SignatureEn
   const name = signatureEntity.name;
   const withRenderContext = isRenderParentNamesEnabled(ctx, target);
   const nameWithContext =
-    name === "constructor"
+    isClassConstructorSignatureEntity(signatureEntity)
       ? withRenderContext
         ? `new ${renderMemberContext(ctx, target)}`
         : ctx.memberContext.length > 0

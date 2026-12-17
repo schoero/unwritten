@@ -33,6 +33,10 @@ export function isAccessorEntity(entity: Entity): entity is AccessorEntity {
   return entity.kind === EntityKind.Accessor;
 }
 
+export function isClassConstructorSignatureEntity(entity: Entity): boolean {
+  return entity.kind === EntityKind.ConstructSignature && entity.name === "constructor";
+}
+
 export function isClassEntity(entity: Entity): entity is ClassEntity {
   return entity.kind === EntityKind.Class;
 }
