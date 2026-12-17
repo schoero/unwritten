@@ -374,4 +374,19 @@ scope("MarkupRenderer", TypeKind.TypeReference, () => {
 
   }
 
+  {
+
+    const testFileContent = ts`
+      import { Missing } from "missing";
+      export type MissingReference = Missing;
+    `;
+
+    const [content] = renderMarkdown(testFileContent);
+
+    it("should render the written name of an unresolved import", () => {
+      expect(extractTypeOfRenderedContent("MissingReference", content).inlineType).toBe("Missing  ");
+    });
+
+  }
+
 });

@@ -19,7 +19,7 @@ export function createUnresolvedType(ctx: InterpreterContext, type: Type): Unres
   const symbolId = type.symbol ? getSymbolId(ctx, type.symbol) : undefined;
   const typeId = getTypeId(ctx, type);
   const position = getPositionByType(ctx, type);
-  const name = getNameByType(ctx, type);
+  const name = getNameByType(ctx, type) ?? ctx.checker.typeToString(type);
 
   const typeArguments = isTypeReferenceType(ctx, type)
     ? ctx.checker.getTypeArguments(type).map(typeArgument => getTypeByType(ctx, typeArgument))

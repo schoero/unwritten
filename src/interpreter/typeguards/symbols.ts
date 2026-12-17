@@ -161,6 +161,10 @@ export function isTypeSymbol(ctx: InterpreterContext, symbol: Symbol): boolean {
   return (symbol.getFlags() & ts.SymbolFlags.Type) !== 0;
 }
 
+export function isUnknownSymbol(ctx: InterpreterContext, symbol: Symbol): boolean {
+  return ctx.checker.isUnknownSymbol(symbol);
+}
+
 export function isUnresolvedSymbol(ctx: InterpreterContext, symbol: Symbol): boolean {
   return !isSymbol(ctx, symbol);
 }

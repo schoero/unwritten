@@ -68,6 +68,7 @@ import {
   isClassOrInterfaceInstanceType,
   isClassType,
   isConditionalType,
+  isErrorType,
   isFunctionLikeType,
   isIndexedAccessType,
   isInterfaceType,
@@ -460,7 +461,7 @@ function isDeeplyNestedType(ctx: InterpreterContext, type: TSType): boolean {
 
 function interpretType(ctx: InterpreterContext, type: TSType): StoredType {
 
-  if(isTypeExcluded(ctx, type)){
+  if(isTypeExcluded(ctx, type) || isErrorType(ctx, type)){
     return createUnresolvedType(ctx, type);
   }
 

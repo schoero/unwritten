@@ -44,6 +44,7 @@ import {
   isSetterSymbol,
   isTypeAliasSymbol,
   isTypeParameterSymbol,
+  isUnknownSymbol,
   isVariableSymbol
 } from "unwritten:interpreter:typeguards/symbols";
 import { drainBuildQueue, enqueueBuild } from "unwritten:interpreter:utils/queue";
@@ -99,6 +100,16 @@ export function classifySymbol(ctx: InterpreterContext, symbol: Symbol): StoredE
 
   if(declarations.some(declaration => isSourceFileDeclaration(ctx, declaration))){
     return EntityKind.SourceFile;
+  }
+
+  // TypeScript resolves every broken import to the same placeholder, which is flagged as a property.
+  if(isUnknownSymbol(ctx, symbol)){
+    return undefined;
+  }
+
+  // `export * as name from "./module"` has a declaration of its own, even if the module can not be resolved.
+  if(isNamespaceExportSymbol(ctx, symbol) && isUnknownSymbol(ctx, ctx.checker.getAliasedSymbol(symbol))){
+    return undefined;
   }
 
   // Mapped types create their members without declarations. Every other symbol needs one to be interpreted.
@@ -229,7 +240,7 @@ export function getExportRecords(ctx: InterpreterContext, moduleSymbol: Symbol):
     const kind = classifySymbol(ctx, resolvedSymbol);
 
     if(kind === undefined){
-      logger?.warn(`Interpreter: the export ${formatSymbol(ctx, resolvedSymbol)} can not be interpreted and is skipped`);
+      logger?.warn(`Interpreter: the export ${formatSymbol(ctx, exportSymbol)} can not be interpreted and is skipped`);
       return [];
     }
 
