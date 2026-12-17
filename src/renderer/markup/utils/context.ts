@@ -40,13 +40,25 @@ export function withMemberContext<RenderContext extends MarkupRenderContext, Ret
 }
 
 export function withTypeExpansion<RenderContext extends MarkupRenderContext, ReturnType>(ctx: RenderContext, typeId: TypeId, callback: (ctx: RenderContext) => ReturnType): ReturnType {
-  const expandingTypeIds = ctx.expandingTypeIds;
-  ctx.expandingTypeIds = [...expandingTypeIds, typeId];
+
+  const outerExpansion = ctx.typeExpansion;
+  const expansion = outerExpansion ?? { expandedTypeIds: new Set(), expandingTypeIds: [], repeatedExpansions: 0 };
+
+  if(expansion.expandedTypeIds.has(typeId)){
+    expansion.repeatedExpansions++;
+  }
+
+  expansion.expandedTypeIds.add(typeId);
+  expansion.expandingTypeIds.push(typeId);
+  ctx.typeExpansion = expansion;
+
   try {
     return callback(ctx);
   } finally {
-    ctx.expandingTypeIds = expandingTypeIds;
+    expansion.expandingTypeIds.pop();
+    ctx.typeExpansion = outerExpansion;
   }
+
 }
 
 export function withNamespace<RenderContext extends MarkupRenderContext, ReturnType>(ctx: RenderContext, namespaceId: SymbolId, callback: (ctx: RenderContext) => ReturnType): ReturnType {

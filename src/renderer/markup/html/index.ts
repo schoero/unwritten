@@ -70,7 +70,6 @@ const htmlRenderer: HTMLRenderer = {
     ctx.model = model;
     ctx.links = [];
     ctx.memberContext = [];
-    ctx.expandingTypeIds = [];
     ctx.namespaceIds = [];
     ctx.exportedIds = new Set();
     ctx.internalIds = new Set();

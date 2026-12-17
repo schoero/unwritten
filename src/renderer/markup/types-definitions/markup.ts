@@ -13,10 +13,16 @@ interface BaseMarkupRenderer extends Renderer {
   initializeContext(ctx: MarkupRenderContext, model: Model): void;
 }
 
+export interface TypeExpansion {
+  expandedTypeIds: Set<TypeId>;
+  /** Types that are being expanded, outermost first. */
+  expandingTypeIds: TypeId[];
+  /** How often types were expanded that had already been expanded. */
+  repeatedExpansions: number;
+}
+
 interface BaseMarkupRenderContext {
   currentFile: SourceFile;
-  /** Types that are being expanded inline, outermost first. */
-  expandingTypeIds: readonly TypeId[];
   /** Entities that the exports of the entry files document. */
   exportedIds: ReadonlySet<SymbolId>;
   /** Types of the project that the current file documents because it references them without exporting them. */
@@ -32,6 +38,8 @@ interface BaseMarkupRenderContext {
   set nesting(value: number);
   _indentation?: number;
   _nesting?: number;
+  /** Only set while a type is being expanded inline. */
+  typeExpansion?: TypeExpansion;
 }
 
 export interface MarkupRenderNodeContext<CustomMarkupRenderer extends BaseMarkupRenderer> extends

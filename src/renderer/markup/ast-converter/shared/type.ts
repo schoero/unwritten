@@ -93,6 +93,7 @@ import {
 } from "unwritten:typeguards/types";
 import { resolveType } from "unwritten:utils/model";
 
+import type { TypeId } from "unwritten:interpreter:type-definitions/shared";
 import type {
   AnonymousTypeReferenceType,
   MultilineType,
@@ -108,6 +109,7 @@ import type {
 
 
 const MAX_EXPANSION_DEPTH = 10;
+const MAX_REPEATED_EXPANSIONS = 1000;
 
 
 export function convertTypeForDocumentation(ctx: MarkupRenderContext, type: Type): TitleNode<[ASTNode, ASTNode]> {
@@ -260,19 +262,30 @@ function convertTypeForMultilineType(ctx: MarkupRenderContext, type: AnonymousTy
 }
 
 
-// A recursive type would expand forever. A type that is already being expanded, or that is nested too deep, only keeps its inline form.
+// A recursive type would expand forever, and types that share nested types would expand exponentially. A type that is already being expanded, that is nested too deep, or that was expanded before when too many others were as well, only keeps its inline form.
 export function convertStoredTypeMultiline(ctx: MarkupRenderContext, reference: AnonymousTypeReferenceType | TypeReferenceType): ConvertedTypeMultiline | undefined {
 
   const storedType = resolveType(ctx.model, reference);
 
-  if(
-    !isMultilineType(ctx, storedType) ||
-    ctx.expandingTypeIds.includes(reference.typeId) ||
-    ctx.expandingTypeIds.length >= MAX_EXPANSION_DEPTH
-  ){
+  if(!isMultilineType(ctx, storedType) || !isExpandable(ctx, reference.typeId)){
     return;
   }
 
   return withTypeExpansion(ctx, reference.typeId, ctx => convertTypeForMultilineType(ctx, storedType));
+
+}
+
+
+function isExpandable({ typeExpansion }: MarkupRenderContext, typeId: TypeId): boolean {
+
+  if(!typeExpansion){
+    return true;
+  }
+
+  const { expandedTypeIds, expandingTypeIds, repeatedExpansions } = typeExpansion;
+
+  return !expandingTypeIds.includes(typeId) &&
+    expandingTypeIds.length < MAX_EXPANSION_DEPTH &&
+    (repeatedExpansions < MAX_REPEATED_EXPANSIONS || !expandedTypeIds.has(typeId));
 
 }

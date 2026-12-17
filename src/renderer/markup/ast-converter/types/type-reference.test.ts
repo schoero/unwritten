@@ -441,6 +441,66 @@ scope("MarkupRenderer", TypeKind.TypeReference, () => {
 
   {
 
+    const depth = 9;
+
+    const levels = Array.from({ length: depth }, (_, index) => ts`
+      const level${index + 1} = { a: level${index}, b: level${index}, c: level${index}, d: level${index} };
+    `).join("\n");
+
+    const testFileContent = ts`
+      const level0 = { value: "value" };
+      ${levels}
+      export const root = level${depth};
+    `;
+
+    const [content] = renderMarkdown(testFileContent);
+
+    it("should limit how often shared inferred types are expanded", () => {
+      expect(content).toContain("value string");
+      expect(content.length).toBeLessThan(100_000);
+    });
+
+  }
+
+  {
+
+    const propertyCount = 300;
+
+    const properties = Array.from({ length: propertyCount }, (_, index) => `p${index}: { value${index}: ${index} }`).join(", ");
+
+    const testFileContent = ts`
+      export const root = { ${properties} };
+    `;
+
+    const [content] = renderMarkdown(testFileContent);
+
+    it("should expand every inferred type that is not shared", () => {
+      expect(content.match(/value\d+ number/g)).toHaveLength(propertyCount);
+    });
+
+  }
+
+  {
+
+    const propertyCount = 150;
+
+    const properties = Array.from({ length: propertyCount }, (_, index) => `p${index}: shared`).join(", ");
+
+    const testFileContent = ts`
+      const shared = { value: 1 };
+      export const root = { ${properties} };
+    `;
+
+    const [content] = renderMarkdown(testFileContent);
+
+    it("should expand an inferred type for every property of a flat object that shares it", () => {
+      expect(content.match(/value number/g)).toHaveLength(propertyCount);
+    });
+
+  }
+
+  {
+
     const testFileContent = ts`
       export enum Kind { Circle, Square }
       enum Local { A = "a", B = "b" }
