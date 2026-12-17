@@ -111,20 +111,14 @@ scope("Interpreter", EntityKind.Interface, () => {
 
     it("should have a matching description", () => {
       expect(exportedInterface.description).toHaveLength(1);
-      {
-        const jsdocText = exportedInterface.description![0];
-        assert(isJSDocText(jsdocText));
-        expect(jsdocText.text).toBe("Interface description");
-      }
+      assert(isJSDocText(exportedInterface.description![0]));
+      expect(exportedInterface.description![0].text).toBe("Interface description");
     });
 
     it("should have a matching example", () => {
       expect(exportedInterface.example).toHaveLength(1);
-      {
-        const jsdocText = exportedInterface.example![0].content[0];
-        assert(isJSDocText(jsdocText));
-        expect(jsdocText.text).toBe("Interface example");
-      }
+      assert(isJSDocText(exportedInterface.example![0].content[0]));
+      expect(exportedInterface.example![0].content[0].text).toBe("Interface example");
     });
 
     it("should have a matching position", () => {
@@ -316,11 +310,9 @@ scope("Interpreter", EntityKind.Interface, () => {
       expect(exportedInterface.events).toHaveLength(1);
       expect(getEntity(model, exportedInterface.events[0], EntityKind.Property).name).toBe("event");
 
-      {
-        const jsdocText = getEntity(model, exportedInterface.events[0], EntityKind.Property).description![0];
-        assert(isJSDocText(jsdocText));
-        expect(jsdocText.text).toBe("Event description");
-      }
+      const description = getEntity(model, exportedInterface.events[0], EntityKind.Property).description![0];
+      assert(isJSDocText(description));
+      expect(description.text).toBe("Event description");
 
       expect(exportedInterface.properties).toHaveLength(0);
     });

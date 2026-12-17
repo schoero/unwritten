@@ -83,11 +83,9 @@ scope("Interpreter", TypeKind.Class, () => {
       expect(resolvedType.events).toHaveLength(1);
       expect(getEntity(model, resolvedType.events[0], EntityKind.Property).name).toBe("event");
 
-      {
-        const jsdocText = getEntity(model, resolvedType.events[0], EntityKind.Property).description![0];
-        assert(isJSDocText(jsdocText));
-        expect(jsdocText.text).toBe("Event description");
-      }
+      const description = getEntity(model, resolvedType.events[0], EntityKind.Property).description![0];
+      assert(isJSDocText(description));
+      expect(description.text).toBe("Event description");
 
       expect(resolvedType.properties).toHaveLength(0);
     });

@@ -115,11 +115,8 @@ scope("Interpreter", EntityKind.Property, () => {
       for(const property of properties){
         expect(property.description).toHaveLength(1);
         const [description] = property.description!;
-        {
-          const jsdocText = description;
-          assert(isJSDocText(jsdocText));
-          expect(jsdocText.text).toBe("Property description");
-        }
+        assert(isJSDocText(description));
+        expect(description.text).toBe("Property description");
       }
     });
 
@@ -136,11 +133,8 @@ scope("Interpreter", EntityKind.Property, () => {
       for(const property of properties){
         expect(property.example).toHaveLength(1);
         const [example] = property.example![0].content;
-        {
-          const jsdocText = example;
-          assert(isJSDocText(jsdocText));
-          expect(jsdocText.text).toBe("Property example");
-        }
+        assert(isJSDocText(example));
+        expect(example.text).toBe("Property example");
       }
     });
 

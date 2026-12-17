@@ -36,20 +36,14 @@ scope("Interpreter", "Export assignment", () => {
 
     it("should have a matching description", () => {
       expect(exportAssignmentEntity.description).toHaveLength(1);
-      {
-        const jsdocText = exportAssignmentEntity.description![0];
-        assert(isJSDocText(jsdocText));
-        expect(jsdocText.text).toBe("Export assignment description");
-      }
+      assert(isJSDocText(exportAssignmentEntity.description![0]));
+      expect(exportAssignmentEntity.description![0].text).toBe("Export assignment description");
     });
 
     it("should have a matching example", () => {
       expect(exportAssignmentEntity.example).toHaveLength(1);
-      {
-        const jsdocText = exportAssignmentEntity.example![0].content[0];
-        assert(isJSDocText(jsdocText));
-        expect(jsdocText.text).toBe("Export assignment example");
-      }
+      assert(isJSDocText(exportAssignmentEntity.example![0].content[0]));
+      expect(exportAssignmentEntity.example![0].content[0].text).toBe("Export assignment example");
     });
 
     it("should be have matching jsdoc tags", () => {

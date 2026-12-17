@@ -52,21 +52,17 @@ scope("Interpreter", EntityKind.Getter, () => {
     });
 
     it("should have a matching description", () => {
+      expect(getter.signatures[0].description).toHaveLength(1);
       const [description] = getter.signatures[0].description!;
-      {
-        const jsdocText = description;
-        assert(isJSDocText(jsdocText));
-        expect(jsdocText.text).toBe("Getter description");
-      }
+      assert(isJSDocText(description));
+      expect(description.text).toBe("Getter description");
     });
 
     it("should have a matching example", () => {
+      expect(getter.signatures[0].example).toHaveLength(1);
       const [example] = getter.signatures[0].example![0].content;
-      {
-        const jsdocText = example;
-        assert(isJSDocText(jsdocText));
-        expect(jsdocText.text).toBe("Getter example");
-      }
+      assert(isJSDocText(example));
+      expect(example.text).toBe("Getter example");
     });
 
   }

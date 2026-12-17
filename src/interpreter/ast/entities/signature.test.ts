@@ -61,20 +61,14 @@ scope("Interpreter", "Signature", () => {
 
     it("should have a matching description", () => {
       expect(exportedFunction.signatures[0].description).toHaveLength(1);
-      {
-        const jsdocText = exportedFunction.signatures[0].description![0];
-        assert(isJSDocText(jsdocText));
-        expect(jsdocText.text).toBe("Function description");
-      }
+      assert(isJSDocText(exportedFunction.signatures[0].description![0]));
+      expect(exportedFunction.signatures[0].description![0].text).toBe("Function description");
     });
 
     it("should have a matching example", () => {
       expect(exportedFunction.signatures[0].example).toHaveLength(1);
-      {
-        const jsdocText = exportedFunction.signatures[0].example![0].content[0];
-        assert(isJSDocText(jsdocText));
-        expect(jsdocText.text).toBe("Function example");
-      }
+      assert(isJSDocText(exportedFunction.signatures[0].example![0].content[0]));
+      expect(exportedFunction.signatures[0].example![0].content[0].text).toBe("Function example");
     });
 
     it("should have a matching position", () => {

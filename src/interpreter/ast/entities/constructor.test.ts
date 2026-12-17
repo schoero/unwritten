@@ -41,20 +41,16 @@ scope("Interpreter", EntityKind.Getter, () => {
 
     it("should have a matching description", () => {
       expect(getEntity(model, exportedClass.ctor!, EntityKind.Constructor).signatures[0].description).toHaveLength(1);
-      {
-        const jsdocText = getEntity(model, exportedClass.ctor!, EntityKind.Constructor).signatures[0].description![0];
-        assert(isJSDocText(jsdocText));
-        expect(jsdocText.text).toBe("Constructor description");
-      }
+      const description = getEntity(model, exportedClass.ctor!, EntityKind.Constructor).signatures[0].description![0];
+      assert(isJSDocText(description));
+      expect(description.text).toBe("Constructor description");
     });
 
     it("should have a matching example", () => {
       expect(getEntity(model, exportedClass.ctor!, EntityKind.Constructor).signatures[0].example).toHaveLength(1);
-      {
-        const jsdocText = getEntity(model, exportedClass.ctor!, EntityKind.Constructor).signatures[0].example![0].content[0];
-        assert(isJSDocText(jsdocText));
-        expect(jsdocText.text).toBe("Constructor example");
-      }
+      const example = getEntity(model, exportedClass.ctor!, EntityKind.Constructor).signatures[0].example![0].content[0];
+      assert(isJSDocText(example));
+      expect(example.text).toBe("Constructor example");
     });
 
     it("should return the instance type of the class", () => {

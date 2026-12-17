@@ -98,20 +98,14 @@ scope("Interpreter", EntityKind.Class, () => {
 
     it("should have a matching description", () => {
       expect(exportedClass.description).toHaveLength(1);
-      {
-        const jsdocText = exportedClass.description![0];
-        assert(isJSDocText(jsdocText));
-        expect(jsdocText.text).toBe("Class description");
-      }
+      assert(isJSDocText(exportedClass.description![0]));
+      expect(exportedClass.description![0].text).toBe("Class description");
     });
 
     it("should have a matching example", () => {
       expect(exportedClass.example).toHaveLength(1);
-      {
-        const jsdocText = exportedClass.example![0].content[0];
-        assert(isJSDocText(jsdocText));
-        expect(jsdocText.text).toBe("Class example");
-      }
+      assert(isJSDocText(exportedClass.example![0].content[0]));
+      expect(exportedClass.example![0].content[0].text).toBe("Class example");
     });
 
   }
@@ -173,11 +167,9 @@ scope("Interpreter", EntityKind.Class, () => {
       expect(exportedClass.events).toHaveLength(1);
       expect(getEntity(model, exportedClass.events[0], EntityKind.Property).name).toBe("event");
 
-      {
-        const jsdocText = getEntity(model, exportedClass.events[0], EntityKind.Property).description![0];
-        assert(isJSDocText(jsdocText));
-        expect(jsdocText.text).toBe("Event description");
-      }
+      const description = getEntity(model, exportedClass.events[0], EntityKind.Property).description![0];
+      assert(isJSDocText(description));
+      expect(description.text).toBe("Event description");
 
       expect(exportedClass.properties).toHaveLength(0);
     });

@@ -82,20 +82,14 @@ scope("Interpreter", EntityKind.Enum, () => {
 
     it("should have a matching description", () => {
       expect(exportedEnum.description).toHaveLength(1);
-      {
-        const jsdocText = exportedEnum.description![0];
-        assert(isJSDocText(jsdocText));
-        expect(jsdocText.text).toBe("Enum description");
-      }
+      assert(isJSDocText(exportedEnum.description![0]));
+      expect(exportedEnum.description![0].text).toBe("Enum description");
     });
 
     it("should have a matching example", () => {
       expect(exportedEnum.example).toHaveLength(1);
-      {
-        const jsdocText = exportedEnum.example![0].content[0];
-        assert(isJSDocText(jsdocText));
-        expect(jsdocText.text).toBe("Enum example");
-      }
+      assert(isJSDocText(exportedEnum.example![0].content[0]));
+      expect(exportedEnum.example![0].content[0].text).toBe("Enum example");
     });
 
     it("should have a matching position", () => {

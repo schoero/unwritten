@@ -35,20 +35,14 @@ scope("Interpreter", EntityKind.Namespace, () => {
 
   it("should have a matching description", () => {
     expect(exportedNamespace.description).toHaveLength(1);
-    {
-      const jsdocText = exportedNamespace.description![0];
-      assert(isJSDocText(jsdocText));
-      expect(jsdocText.text).toBe("Namespace description");
-    }
+    assert(isJSDocText(exportedNamespace.description![0]));
+    expect(exportedNamespace.description![0].text).toBe("Namespace description");
   });
 
   it("should have a matching example", () => {
     expect(exportedNamespace.example).toHaveLength(1);
-    {
-      const jsdocText = exportedNamespace.example![0].content[0];
-      assert(isJSDocText(jsdocText));
-      expect(jsdocText.text).toBe("Namespace example");
-    }
+    assert(isJSDocText(exportedNamespace.example![0].content[0]));
+    expect(exportedNamespace.example![0].content[0].text).toBe("Namespace example");
   });
 
   it("should be deprecated", () => {

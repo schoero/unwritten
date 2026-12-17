@@ -57,11 +57,8 @@ scope("Interpreter", EntityKind.Parameter, () => {
 
     it("should have a matching description", () => {
       expect(parameter.description).toHaveLength(1);
-      {
-        const jsdocText = parameter.description![0];
-        assert(isJSDocText(jsdocText));
-        expect(jsdocText.text).toBe("Parameter description");
-      }
+      assert(isJSDocText(parameter.description![0]));
+      expect(parameter.description![0].text).toBe("Parameter description");
     });
 
     it("should have a matching position", () => {

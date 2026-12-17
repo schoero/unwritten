@@ -49,20 +49,16 @@ scope("Interpreter", EntityKind.Method, () => {
 
     it("should have a matching description", () => {
       expect(getEntity(model, exportedClass.methods[0], EntityKind.Method).signatures[0].description).toHaveLength(1);
-      {
-        const jsdocText = getEntity(model, exportedClass.methods[0], EntityKind.Method).signatures[0].description![0];
-        assert(isJSDocText(jsdocText));
-        expect(jsdocText.text).toBe("Method description");
-      }
+      const description = getEntity(model, exportedClass.methods[0], EntityKind.Method).signatures[0].description![0];
+      assert(isJSDocText(description));
+      expect(description.text).toBe("Method description");
     });
 
     it("should have a matching example", () => {
       expect(getEntity(model, exportedClass.methods[0], EntityKind.Method).signatures[0].example).toHaveLength(1);
-      {
-        const jsdocText = getEntity(model, exportedClass.methods[0], EntityKind.Method).signatures[0].example![0].content[0];
-        assert(isJSDocText(jsdocText));
-        expect(jsdocText.text).toBe("Method example");
-      }
+      const example = getEntity(model, exportedClass.methods[0], EntityKind.Method).signatures[0].example![0].content[0];
+      assert(isJSDocText(example));
+      expect(example.text).toBe("Method example");
     });
 
   }

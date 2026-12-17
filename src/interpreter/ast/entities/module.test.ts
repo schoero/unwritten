@@ -35,20 +35,14 @@ scope("Interpreter", EntityKind.Module, () => {
 
   it("should have a matching description", () => {
     expect(exportedModule.description).toHaveLength(1);
-    {
-      const jsdocText = exportedModule.description![0];
-      assert(isJSDocText(jsdocText));
-      expect(jsdocText.text).toBe("Module description");
-    }
+    assert(isJSDocText(exportedModule.description![0]));
+    expect(exportedModule.description![0].text).toBe("Module description");
   });
 
   it("should have a matching example", () => {
     expect(exportedModule.example).toHaveLength(1);
-    {
-      const jsdocText = exportedModule.example![0].content[0];
-      assert(isJSDocText(jsdocText));
-      expect(jsdocText.text).toBe("Module example");
-    }
+    assert(isJSDocText(exportedModule.example![0].content[0]));
+    expect(exportedModule.example![0].content[0].text).toBe("Module example");
   });
 
 

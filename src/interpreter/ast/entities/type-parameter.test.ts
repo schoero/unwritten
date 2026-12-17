@@ -92,11 +92,9 @@ scope("Interpreter", EntityKind.TypeParameter, () => {
     it("should have a type parameter description", () => {
       expect(getEntity(model, exportedTypeAlias.typeParameters![0], EntityKind.TypeParameter).description).toBeDefined();
       expect(getEntity(model, exportedTypeAlias.typeParameters![0], EntityKind.TypeParameter).description).toHaveLength(1);
-      {
-        const jsdocText = getEntity(model, exportedTypeAlias.typeParameters![0], EntityKind.TypeParameter).description![0];
-        assert(isJSDocText(jsdocText));
-        expect(jsdocText.text).toBe("Generic type parameter description");
-      }
+      const description = getEntity(model, exportedTypeAlias.typeParameters![0], EntityKind.TypeParameter).description![0];
+      assert(isJSDocText(description));
+      expect(description.text).toBe("Generic type parameter description");
     });
 
   }

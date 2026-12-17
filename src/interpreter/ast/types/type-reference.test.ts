@@ -5,7 +5,7 @@ import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
-import { getEntity, resolveType } from "unwritten:utils/model";
+import { getEntities, getEntity, resolveType } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -82,6 +82,48 @@ scope("Interpreter", TypeKind.TypeReference, () => {
       expect(exportedResolvedTypeAlias.type.typeArguments).toHaveLength(1);
       assert(exportedResolvedTypeAlias.type.typeArguments![0]?.kind === TypeKind.StringLiteral);
       expect(exportedResolvedTypeAlias.type.typeArguments![0]?.value).toBe("test");
+    });
+
+  }
+
+  {
+
+    const testFileContent = ts`
+      export interface InterfaceA {
+        b: InterfaceB;
+      }
+      interface InterfaceB {
+        a: InterfaceA;
+      }
+    `;
+
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
+
+    const symbol = exportedSymbols.find(s => s.name === "InterfaceA")!;
+    const interfaceA = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Interface);
+    const [propertyB] = getEntities(model, interfaceA.properties, EntityKind.Property);
+
+    it("should reference back to the same entity if interfaces refer to each other", () => {
+      assert(propertyB.type.kind === TypeKind.TypeReference);
+      const interfaceB = getEntity(model, propertyB.type.target!, EntityKind.Interface);
+      expect(interfaceB.name).toBe("InterfaceB");
+
+      const [propertyA] = getEntities(model, interfaceB.properties, EntityKind.Property);
+      assert(propertyA.type.kind === TypeKind.TypeReference);
+      expect(propertyA.type.target).toBe(interfaceA.symbolId);
+    });
+
+    it("should reference back to the same type if interfaces refer to each other", () => {
+      const typeB = resolveType(model, propertyB.type);
+      assert(typeB.kind === TypeKind.Interface);
+
+      const [propertyA] = getEntities(model, typeB.properties, EntityKind.Property);
+      assert(propertyA.type.kind === TypeKind.TypeReference);
+      expect(propertyA.type.typeId).toBe(interfaceA.typeId);
+
+      const typeA = resolveType(model, propertyA.type);
+      assert(typeA.kind === TypeKind.Interface);
+      expect(typeA.properties).toStrictEqual(interfaceA.properties);
     });
 
   }

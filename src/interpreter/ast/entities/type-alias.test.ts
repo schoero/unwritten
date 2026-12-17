@@ -58,20 +58,14 @@ scope("Interpreter", EntityKind.TypeAlias, () => {
 
     it("should have a matching description", () => {
       expect(exportedTypeAlias.description).toHaveLength(1);
-      {
-        const jsdocText = exportedTypeAlias.description![0];
-        assert(isJSDocText(jsdocText));
-        expect(jsdocText.text).toBe("Type alias description");
-      }
+      assert(isJSDocText(exportedTypeAlias.description![0]));
+      expect(exportedTypeAlias.description![0].text).toBe("Type alias description");
     });
 
     it("should have a matching example", () => {
       expect(exportedTypeAlias.example).toHaveLength(1);
-      {
-        const jsdocText = exportedTypeAlias.example![0].content[0];
-        assert(isJSDocText(jsdocText));
-        expect(jsdocText.text).toBe("Type alias example");
-      }
+      assert(isJSDocText(exportedTypeAlias.example![0].content[0]));
+      expect(exportedTypeAlias.example![0].content[0].text).toBe("Type alias example");
     });
 
     it("should have a matching type", () => {

@@ -200,6 +200,27 @@ scope("MarkupRenderer", TypeKind.TypeReference, () => {
   {
 
     const testFileContent = ts`
+      export interface InterfaceA {
+        b: InterfaceB;
+      }
+      interface InterfaceB {
+        a: InterfaceA;
+      }
+    `;
+
+    const [content] = renderMarkdown(testFileContent);
+
+    it("should document interfaces that refer to each other once and link between them", () => {
+      expect(content.match(/^### Interface[AB]$/gm)).toHaveLength(2);
+      expect(extractSection("InterfaceA", content)).toContain("b [InterfaceB](#interfaceb)");
+      expect(extractSection("InterfaceB", content)).toContain("a [InterfaceA](#interfacea)");
+    });
+
+  }
+
+  {
+
+    const testFileContent = ts`
       interface Hidden {
         value: string;
       }

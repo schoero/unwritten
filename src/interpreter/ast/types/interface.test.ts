@@ -295,11 +295,8 @@ scope("Interpreter", EntityKind.Interface, () => {
       expect(event.name).toBe("event");
 
       const [description] = event.description!;
-      {
-        const jsdocText = description;
-        assert(isJSDocText(jsdocText));
-        expect(jsdocText.text).toBe("Event description");
-      }
+      assert(isJSDocText(description));
+      expect(description.text).toBe("Event description");
 
       expect(interfaceType.properties).toHaveLength(0);
     });
