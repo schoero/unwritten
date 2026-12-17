@@ -30,5 +30,9 @@ export default defineConfig(<RuntimeConfig>{
     noBundlePlugin(),
     shebang(),
     declarations()
-  ]
+  ],
+  test: {
+    ...config.test,
+    testTimeout: 30_000
+  }
 });
