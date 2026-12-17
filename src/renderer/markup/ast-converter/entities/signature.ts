@@ -240,6 +240,19 @@ function convertReturnTypeForDocumentation(ctx: MarkupRenderContext, signatureEn
 
 }
 
+// Construct signatures have no name, so without the keyword they would look like call signatures.
+export function convertConstructSignatureEntityForType(ctx: MarkupRenderContext, signatureEntity: SignatureEntity): ConvertedSignatureEntityForType {
+
+  const { children: [signature, ...details], ...multilineNode } = convertSignatureEntityForType(ctx, signatureEntity);
+
+  return {
+    ...multilineNode,
+    children: [["new ", signature], ...details]
+  };
+
+}
+
+
 function convertReturnTypeForType(ctx: MarkupRenderContext, signatureEntity: SignatureEntity): ConvertedReturnTypeForType {
 
   const translate = getTranslator(ctx);

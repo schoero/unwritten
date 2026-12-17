@@ -12,7 +12,7 @@ import {
 import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
 import { assert } from "unwritten:utils/general";
-import { getEntity } from "unwritten:utils/model";
+import { getEntities, getEntity } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -84,6 +84,49 @@ scope("Renderer", "utils", () => {
         expect(extendedInterfaceProperties).toHaveLength(1);
         expect(extendedInterfaceProperties[0].name).toBe("method");
         expect(extendedInterfaceProperties[0].returnType.kind).toBe(TypeKind.String);
+      });
+
+    }
+
+    {
+
+      const testFileContent = ts`
+        interface InterfaceA {
+          methodA(): void;
+        }
+        interface InterfaceB {
+          methodB(a: string): void;
+          methodB(a: number): void;
+        }
+        export interface InterfaceC extends InterfaceA, InterfaceB {
+          methodC(a: string): void;
+          methodC(a: number): void;
+          methodD(): void;
+        }
+      `;
+
+      const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
+
+      const symbol = exportedSymbols.find(s => s.name === "InterfaceC")!;
+      const interfaceEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.Interface);
+
+      it("should keep the order in which signatures are declared", () => {
+
+        const signatures = extendInterfaceEntitySignaturesWithHeritage(model, interfaceEntity, "methodSignatures");
+        const declared = signatures.map(({ name, parameters }) => [
+          name,
+          ...getEntities(model, parameters ?? [], EntityKind.Parameter).map(parameter => parameter.type.kind)
+        ]);
+
+        expect(declared).toStrictEqual([
+          ["methodA"],
+          ["methodB", TypeKind.String],
+          ["methodB", TypeKind.Number],
+          ["methodC", TypeKind.String],
+          ["methodC", TypeKind.Number],
+          ["methodD"]
+        ]);
+
       });
 
     }

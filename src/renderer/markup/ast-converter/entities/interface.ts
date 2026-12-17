@@ -1,5 +1,6 @@
 import { EntityKind } from "unwritten:interpreter/enums/entity";
 import {
+  convertConstructSignatureEntityForType,
   convertEventPropertyEntityForType,
   convertPropertyEntityForType,
   convertSignatureEntityForType,
@@ -127,7 +128,7 @@ export function convertInterfaceEntityForDocumentation(ctx: MarkupRenderContext,
 
   const properties = publicPropertyEntities.map(propertyEntity => convertPropertyEntityForType(ctx, propertyEntity));
   const eventProperties = publicEventPropertyEntities.map(eventPropertyEntity => convertEventPropertyEntityForType(ctx, eventPropertyEntity));
-  const constructSignatures = explicitConstructSignatures.map(signatureEntity => convertSignatureEntityForType(ctx, signatureEntity));
+  const constructSignatures = explicitConstructSignatures.map(signatureEntity => convertConstructSignatureEntityForType(ctx, signatureEntity));
   const callSignatures = explicitCallSignatures.map(signatureEntity => convertSignatureEntityForType(ctx, signatureEntity));
   const methods = explicitMethodSignatures.map(signatureEntity => convertSignatureEntityForType(ctx, signatureEntity));
   const setters = explicitSetterSignatures.map(signatureEntity => convertSignatureEntityForType(ctx, signatureEntity));

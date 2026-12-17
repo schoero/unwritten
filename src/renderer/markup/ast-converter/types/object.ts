@@ -1,6 +1,7 @@
 import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import {
+  convertConstructSignatureEntityForType,
   convertEventPropertyEntityForType,
   convertFunctionLikeEntityForType,
   convertPropertyEntityForType,
@@ -20,7 +21,6 @@ import { getEntities } from "unwritten:utils/model";
 
 import type { ObjectLikeTypes } from "unwritten:interpreter:type-definitions/types";
 import type { MarkupRenderContext } from "unwritten:renderer:markup/types-definitions/markup";
-import type { ASTNode } from "unwritten:renderer:markup/types-definitions/nodes";
 import type {
   ConvertedObjectType,
   ConvertedObjectTypeMultiline
@@ -69,11 +69,7 @@ export function convertObjectTypeMultiline(
     .filter(internalMemberFilter, ctx);
 
   const convertedConstructSignatures = constructSignatures.map(
-    constructSignature => {
-      const convertedSignature = convertSignatureEntityForType(ctx, constructSignature);
-      (convertedSignature.children[0] as ASTNode[]).unshift("new ");
-      return convertedSignature;
-    }
+    constructSignature => convertConstructSignatureEntityForType(ctx, constructSignature)
   );
 
   const convertedCallSignatures = callSignatures.map(

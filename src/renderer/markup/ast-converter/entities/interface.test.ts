@@ -296,4 +296,44 @@ scope("MarkupRenderer", TypeKind.Interface, () => {
 
   }
 
+  {
+
+    const testFileContent = ts`
+      export interface Interface {
+        (a: string): void;
+        (b: string): void;
+        new (c: string): void;
+        new (d: string): void;
+        first(e: string): void;
+        first(f: string): void;
+        second(): void;
+      }
+    `;
+
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
+
+    const symbol = exportedSymbols.find(s => s.name === "Interface")!;
+    const interfaceEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.Interface);
+    const ctx = createRenderContext(BuiltInRenderers.Markdown, model);
+
+    const { title } = convertInterfaceEntityForDocumentation(ctx, interfaceEntity);
+    assert(isTitleNode(title));
+
+    const constructSignatures = title.children[7];
+    const callSignatures = title.children[8];
+    const methods = title.children[10];
+
+    const renderSignatures = (list: typeof methods) => list.children.map(signature => renderNode(ctx, signature.children[0]));
+
+    it("should distinguish construct signatures from call signatures", () => {
+      expect(renderSignatures(constructSignatures)).toStrictEqual(["new (c)", "new (d)"]);
+      expect(renderSignatures(callSignatures)).toStrictEqual(["(a)", "(b)"]);
+    });
+
+    it("should render overloads in the order of their declaration", () => {
+      expect(renderSignatures(methods)).toStrictEqual(["first(e)", "first(f)", "second()"]);
+    });
+
+  }
+
 });

@@ -105,7 +105,7 @@ type SignatureKey =
 
 export function extendInterfaceEntitySignaturesWithHeritage(model: Model, interfaceEntity: InterfaceEntity | MergedInterfaceEntity, key: SignatureKey): SignatureEntity[] {
 
-  const fromHeritages = interfaceEntity.heritage?.reduceRight<{
+  const fromHeritages = interfaceEntity.heritage?.reduce<{
     [name: string]: SignatureEntity[];
   }>((result, heritage) => {
 
@@ -126,7 +126,7 @@ export function extendInterfaceEntitySignaturesWithHeritage(model: Model, interf
 
   }, Object.create(null));
 
-  const groupedSignatures = interfaceEntity[key].reduceRight<{
+  const groupedSignatures = interfaceEntity[key].reduce<{
     [name: string]: SignatureEntity[];
   }>((result, signatureEntity) => {
     result[signatureEntity.name ?? key] ??= [];
