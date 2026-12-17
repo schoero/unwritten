@@ -132,7 +132,7 @@ export function convertTypeForDocumentation(ctx: MarkupRenderContext, type: Type
 export function convertType(ctx: MarkupRenderContext, type: Type) {
 
   const inlineType = convertTypeForInlineType(ctx, type);
-  const multilineType = isMultilineType(ctx.model, type)
+  const multilineType = isMultilineType(ctx, type)
     ? convertTypeForMultilineType(ctx, type)
     : undefined;
 
@@ -243,7 +243,7 @@ function convertTypeForMultilineType(ctx: MarkupRenderContext, type: AnonymousTy
     return convertArrayTypeMultiline(ctx, type);
   } else if(isTupleType(type)){
     return convertTupleTypeMultiline(ctx, type);
-  } else if(isUnionType(type) && isMultilineUnionType(ctx.model, type)){
+  } else if(isUnionType(type) && isMultilineUnionType(ctx, type)){
     return convertUnionTypeMultiline(ctx, type);
   } else if(isIntersectionType(type)){
     return convertIntersectionTypeMultiline(ctx, type);
@@ -266,7 +266,7 @@ export function convertStoredTypeMultiline(ctx: MarkupRenderContext, reference: 
   const storedType = resolveType(ctx.model, reference);
 
   if(
-    !isMultilineType(ctx.model, storedType) ||
+    !isMultilineType(ctx, storedType) ||
     ctx.expandingTypeIds.includes(reference.typeId) ||
     ctx.expandingTypeIds.length >= MAX_EXPANSION_DEPTH
   ){

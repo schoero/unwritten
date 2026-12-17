@@ -5,13 +5,15 @@ import { sortExportableEntities } from "unwritten:renderer/markup/utils/sort";
 import {
   isClassEntity,
   isEnumEntity,
+  isEnumMemberEntity,
   isExportableEntity,
   isFunctionEntity,
   isInterfaceEntity,
   isModuleEntity,
   isNamespaceEntity,
   isSourceFileEntity,
-  isTypeAliasEntity
+  isTypeAliasEntity,
+  isTypeParameterEntity
 } from "unwritten:typeguards/entities";
 import { assert } from "unwritten:utils/general";
 import { getEntity } from "unwritten:utils/model";
@@ -73,6 +75,23 @@ export function collectExportedIds(ctx: MarkupRenderContext, sourceFiles: Source
   sourceFiles.forEach(sourceFile => withNamespace(ctx, sourceFile.symbolId, ctx => collect(ctx, sourceFile.exports)));
 
   return exportedIds;
+
+}
+
+
+// Variables, functions and namespaces only have a section if an entry file exports them. Enum members never have one, but their name says more than their value.
+export function isTargetReferencedByName(ctx: MarkupRenderContext, target: SymbolId | undefined): target is SymbolId {
+
+  if(target === undefined){
+    return false;
+  }
+
+  const entity = getEntity(ctx.model, target);
+
+  return ctx.exportedIds.has(target) ||
+    isDocumentableTypeEntity(entity) ||
+    isEnumMemberEntity(entity) ||
+    isTypeParameterEntity(entity);
 
 }
 

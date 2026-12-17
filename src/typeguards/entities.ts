@@ -6,6 +6,7 @@ import type {
   ConstructorEntity,
   Entity,
   EnumEntity,
+  EnumMemberEntity,
   ExplicitSignatureEntity,
   ExportableEntity,
   ExportAssignmentEntity,
@@ -42,6 +43,10 @@ export function isConstructorEntity(entity: Entity): entity is ConstructorEntity
 
 export function isEnumEntity(entity: Entity): entity is EnumEntity {
   return entity.kind === EntityKind.Enum;
+}
+
+export function isEnumMemberEntity(entity: Entity): entity is EnumMemberEntity {
+  return entity.kind === EntityKind.EnumMember;
 }
 
 export function isExplicitSignatureEntity(entity: Entity): entity is ExplicitSignatureEntity {

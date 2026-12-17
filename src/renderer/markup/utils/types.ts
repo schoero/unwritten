@@ -1,3 +1,4 @@
+import { isTargetReferencedByName } from "unwritten:renderer/markup/utils/documentation";
 import {
   isAnonymousTypeReferenceType,
   isArrayType,
@@ -16,24 +17,35 @@ import {
 } from "unwritten:typeguards/types";
 import { resolveType } from "unwritten:utils/model";
 
-import type { Model } from "unwritten:interpreter:type-definitions/model";
 import type {
   AnonymousTypeReferenceType,
   MultilineType,
   Type,
   TypeReferenceType
 } from "unwritten:interpreter:type-definitions/types";
+import type { MarkupRenderContext } from "unwritten:renderer:markup/types-definitions/markup";
 
 
-// A reference with a target renders as a link. Every other reference shows the structure of the type it points to.
-export function isMultilineType(model: Model, type: Type): type is AnonymousTypeReferenceType | MultilineType | TypeReferenceType {
+// A reference to a target with a section renders as a link. Every other reference shows the structure of the type it points to.
+export function isMultilineType(ctx: MarkupRenderContext, type: Type): type is AnonymousTypeReferenceType | MultilineType | TypeReferenceType {
 
   if(isTypeReferenceType(type)){
-    return type.target === undefined && isMultilineType(model, resolveType(model, type));
+
+    if(isTargetReferencedByName(ctx, type.target)){
+      return false;
+    }
+
+    const resolvedType = resolveType(ctx.model, type);
+
+    // `Array<string>` already shows its element type, so it only needs an expansion if the element type does.
+    return type.name === "Array" && type.typeArguments && isArrayType(resolvedType)
+      ? type.typeArguments.some(typeArgument => isMultilineType(ctx, typeArgument))
+      : isMultilineType(ctx, resolvedType);
+
   }
 
   if(isAnonymousTypeReferenceType(type)){
-    return isMultilineType(model, resolveType(model, type));
+    return isMultilineType(ctx, resolveType(ctx.model, type));
   }
 
   return isArrayType(type) ||
@@ -44,13 +56,13 @@ export function isMultilineType(model: Model, type: Type): type is AnonymousType
     isClassType(type) ||
     isConditionalType(type) ||
     isInterfaceType(type) ||
-    isMultilineUnionType(model, type) ||
+    isMultilineUnionType(ctx, type) ||
     isIntersectionType(type) ||
     isIndexedAccessType(type) ||
     isTupleType(type);
 
 }
 
-export function isMultilineUnionType(model: Model, type: Type): boolean {
-  return isUnionType(type) && (type.types.some(type => isMultilineType(model, type)) || type.types.length > 10);
+export function isMultilineUnionType(ctx: MarkupRenderContext, type: Type): boolean {
+  return isUnionType(type) && (type.types.some(type => isMultilineType(ctx, type)) || type.types.length > 10);
 }

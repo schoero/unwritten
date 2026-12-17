@@ -377,6 +377,56 @@ scope("MarkupRenderer", TypeKind.TypeReference, () => {
   {
 
     const testFileContent = ts`
+      const Color = { Blue: "blue", Red: "red" } as const;
+      type Color = typeof Color[keyof typeof Color];
+
+      const Box = { create(): Box { return { size: 1 }; } };
+      interface Box { parent?: Box; size: number; }
+
+      export type ColorReference = Color;
+      export type BoxReference = Box;
+    `;
+
+    const [content] = renderMarkdown(testFileContent);
+
+    it("should render the type of a reference whose target has no section", () => {
+      expect(extractTypeOfRenderedContent("ColorReference", content).inlineType).toBe("\"blue\" | \"red\"  ");
+    });
+
+    it("should expand the type of a reference whose target has no section", () => {
+      const { inlineType, multilineType } = extractTypeOfRenderedContent("BoxReference", content);
+      expect(inlineType).toBe("Box  ");
+      expect(multilineType).toContain("size number");
+    });
+
+    it("should not expand a recursive type of a reference whose target has no section again", () => {
+      const { multilineType } = extractTypeOfRenderedContent("BoxReference", content);
+      expect(multilineType?.match(/parent/g)).toHaveLength(1);
+    });
+
+  }
+
+  {
+
+    const testFileContent = ts`
+      export const Box = { size: 1 };
+      export interface Box { size: number; }
+      export type BoxReference = Box;
+    `;
+
+    const [content] = renderMarkdown(testFileContent);
+
+    it("should link to the section of an exported target that is not a type", () => {
+      const { inlineType, multilineType } = extractTypeOfRenderedContent("BoxReference", content);
+      expect(inlineType).toContain("[Box](#box)");
+      expect(multilineType).toBeUndefined();
+    });
+
+  }
+
+  {
+
+    const testFileContent = ts`
       import { Missing } from "missing";
       export type MissingReference = Missing;
     `;
@@ -385,6 +435,71 @@ scope("MarkupRenderer", TypeKind.TypeReference, () => {
 
     it("should render the written name of an unresolved import", () => {
       expect(extractTypeOfRenderedContent("MissingReference", content).inlineType).toBe("Missing  ");
+    });
+
+  }
+
+  {
+
+    const testFileContent = ts`
+      export enum Kind { Circle, Square }
+      enum Local { A = "a", B = "b" }
+
+      export interface Circle { kind: Kind.Circle; }
+      export type Kinds = Kind.Circle | Kind.Square;
+      export type LocalReference = Local.A;
+    `;
+
+    const [content] = renderMarkdown(testFileContent);
+
+    it("should render the name of a referenced enum member instead of its value", () => {
+      expect(content).toContain("kind Kind.Circle");
+      expect(extractTypeOfRenderedContent("Kinds", content).inlineType).toBe("Kind.Circle | Kind.Square  ");
+      expect(extractTypeOfRenderedContent("LocalReference", content).inlineType).toBe("Local.A  ");
+    });
+
+  }
+
+  {
+
+    const testFileContent = ts`
+      interface Foo { prop: string; }
+      export type Primitive = Array<string>;
+      export type Documented = Array<Foo>;
+      export type Nested = Promise<Array<string>>;
+      export type Optional = Array<string> | undefined;
+      export type Expanded = Array<{ prop: string; }>;
+      export type Syntax = string[];
+    `;
+
+    const { model } = compile(testFileContent);
+    const ctx = createRenderContext(BuiltInRenderers.Markdown, model);
+    ctx.config.externalTypes = { [TypeKind.Array]: "https://example.com/array" };
+    const [content] = Object.values(ctx.renderer.render(ctx, model));
+
+    it("should link arrays that are written as a reference to their external documentation", () => {
+      expect(extractTypeOfRenderedContent("Primitive", content).inlineType).toBe("[Array](https://example.com/array)<string>  ");
+      expect(extractTypeOfRenderedContent("Documented", content).inlineType).toBe("[Array](https://example.com/array)<[Foo](#foo)>  ");
+      expect(extractTypeOfRenderedContent("Nested", content).inlineType).toBe("Promise<[Array](https://example.com/array)<string>>  ");
+      expect(extractTypeOfRenderedContent("Optional", content).inlineType).toBe("[Array](https://example.com/array)<string> | undefined  ");
+    });
+
+    it("should not repeat an element type that the reference already shows", () => {
+      expect(extractTypeOfRenderedContent("Primitive", content).multilineType).toBeUndefined();
+      expect(extractTypeOfRenderedContent("Documented", content).multilineType).toBeUndefined();
+      expect(extractTypeOfRenderedContent("Optional", content).multilineType).toBeUndefined();
+    });
+
+    it("should expand an element type that does not fit inline", () => {
+      const { inlineType, multilineType } = extractTypeOfRenderedContent("Expanded", content);
+      expect(inlineType).toBe("[Array](https://example.com/array)<type literal>  ");
+      expect(multilineType).toContain("prop string");
+    });
+
+    it("should keep listing the element type of arrays that are not written as a reference", () => {
+      const { inlineType, multilineType } = extractTypeOfRenderedContent("Syntax", content);
+      expect(inlineType).toBe("[Array](https://example.com/array)  ");
+      expect(multilineType).toContain("- string");
     });
 
   }
