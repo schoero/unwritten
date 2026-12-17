@@ -1,7 +1,8 @@
 import { config, defineConfig } from "@schoero/configs/vite";
 import shebang from "rollup-plugin-preserve-shebang";
-import dts from "vite-plugin-dts";
 import noBundlePlugin from "vite-plugin-no-bundle";
+
+import { declarations } from "./vite.config.declarations";
 
 import type { RuntimeConfig } from "vitest";
 
@@ -28,11 +29,6 @@ export default defineConfig(<RuntimeConfig>{
     ...config.plugins ?? [],
     noBundlePlugin(),
     shebang(),
-    dts({
-      entryRoot: "./src",
-      exclude: ["src/**/*.test.ts", "test/**"],
-      pathsToAliases: true,
-      strictOutput: true
-    })
+    declarations()
   ]
 });
