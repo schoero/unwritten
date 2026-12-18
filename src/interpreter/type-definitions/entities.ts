@@ -80,7 +80,6 @@ export type InferFunctionLikeEntityKind<Kind extends FunctionLikeEntityKinds> =
             ? SetterEntity
             : never;
 
-/** The entities a model stores, one per symbol. */
 export type StoredEntity =
   | AccessorEntity
   | ClassEntity
@@ -271,7 +270,7 @@ export interface EnumMemberEntity extends EntityBase<EntityKind.EnumMember>, JSD
 
 export interface ExportRecord {
   id: SymbolId;
-  /** The name under which the entity is exported. */
+  /** Differs from the name of the entity when it is exported under another one, as in `export { a as b }`. */
   name: Name;
 }
 

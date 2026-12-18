@@ -15,22 +15,18 @@ interface BaseMarkupRenderer extends Renderer {
 
 export interface TypeExpansion {
   expandedTypeIds: Set<TypeId>;
-  /** Types that are being expanded, outermost first. */
   expandingTypeIds: TypeId[];
-  /** How often types were expanded that had already been expanded. */
   repeatedExpansions: number;
 }
 
 interface BaseMarkupRenderContext {
   currentFile: SourceFile;
-  /** Entities that the exports of the entry files document. */
   exportedIds: ReadonlySet<SymbolId>;
   /** Types of the project that the current file documents because it references them without exporting them. */
   internalIds: Set<SymbolId>;
   links: LinkRegistry;
   memberContext: readonly string[];
   model: Model;
-  /** Namespaces whose exports are being documented, outermost first. */
   namespaceIds: readonly SymbolId[];
   get indentation(): number;
   set indentation(value: number);

@@ -188,7 +188,7 @@ export function convertSourceFiles(ctx: MarkupRenderContext): ConvertedSourceFil
 
   const { getFileName } = ctx.dependencies.path;
 
-  const sourceFiles = getEntities(ctx.model, ctx.model.sourceFiles, EntityKind.SourceFile);
+  const sourceFiles = getEntities(ctx.model, ctx.model.entryFiles, EntityKind.SourceFile);
 
   ctx.exportedIds = collectExportedIds(ctx, sourceFiles);
 

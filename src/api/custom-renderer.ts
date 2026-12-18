@@ -1,4 +1,3 @@
-// Custom renderers receive the model and read it with these accessors.
 export type { StoredEntity, StoredEntityKind } from "unwritten:interpreter:type-definitions/entities";
 export type { Model } from "unwritten:interpreter:type-definitions/model";
 export type { DeclarationId, SymbolId, TypeId } from "unwritten:interpreter:type-definitions/shared";

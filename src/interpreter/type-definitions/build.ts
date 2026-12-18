@@ -5,7 +5,7 @@ import type { InterpreterContext } from "unwritten:type-definitions/context";
 import type { SymbolId, TypeId } from "./shared";
 
 
-/** The types whose builds led to the running build, linked from the latest to the first. */
+/** Builds run one after another from a queue, so the call stack doesn't show which builds led to the running one. Recursion detection follows this chain instead. */
 export interface DiscoveryChain {
   identity: Symbol;
   parent: DiscoveryChain | undefined;

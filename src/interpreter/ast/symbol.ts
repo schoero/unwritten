@@ -87,7 +87,7 @@ export function interpret(ctx: InterpreterContext, sourceFileSymbols: Symbol[]):
 
   drainBuildQueue(ctx);
 
-  ctx.model.sourceFiles = sourceFiles;
+  ctx.model.entryFiles = sourceFiles;
 
   return ctx.model;
 

@@ -38,7 +38,7 @@ const jsonRenderer: JSONRenderer = {
 
     // Render
     const renderConfig = getRenderConfig(ctx);
-    const sourceFiles = getEntities(model, model.sourceFiles, EntityKind.SourceFile);
+    const sourceFiles = getEntities(model, model.entryFiles, EntityKind.SourceFile);
 
     return sourceFiles.reduce<RenderOutput>((files, sourceFile) => {
 

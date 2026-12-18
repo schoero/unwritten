@@ -19,7 +19,7 @@ export function createContext(defaultContext: DefaultContext, program: Program, 
     config,
     model: {
       entities: {},
-      sourceFiles: [],
+      entryFiles: [],
       types: {}
     },
     pending: {

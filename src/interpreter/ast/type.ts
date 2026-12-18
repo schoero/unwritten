@@ -313,7 +313,7 @@ function getTypeNodeByDeclaration(ctx: InterpreterContext, declaration: Declarat
 }
 
 
-// The declaration a reader can look up for this type: an alias, a class, an interface, an enum or a type parameter.
+// A type is referred to by name only if the reader can look up its declaration.
 function getNamedOrigin(ctx: InterpreterContext, type: TSType): Symbol | undefined {
 
   const { ts } = ctx.dependencies;

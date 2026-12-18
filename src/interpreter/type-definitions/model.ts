@@ -5,7 +5,6 @@ import type { StoredType } from "./types";
 
 export interface Model {
   entities: Record<SymbolId, StoredEntity>;
-  /** The entry files. */
-  sourceFiles: SymbolId[];
+  entryFiles: SymbolId[];
   types: Record<TypeId, StoredType>;
 }

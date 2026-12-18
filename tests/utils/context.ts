@@ -114,7 +114,7 @@ export function createRenderContext(rendererName: BuiltInRenderers = BuiltInRend
 function createEmptyModel(): Model {
   return {
     entities: {},
-    sourceFiles: [],
+    entryFiles: [],
     types: {}
   };
 }

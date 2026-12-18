@@ -38,7 +38,7 @@ scope("Integration", "Declarations", () => {
         fileExtension: ".txt",
         name: "custom",
         render: (ctx, model: Model) => {
-          const [sourceFile] = getEntities(model, model.sourceFiles, EntityKind.SourceFile);
+          const [sourceFile] = getEntities(model, model.entryFiles, EntityKind.SourceFile);
           const properties = getEntities(model, [], EntityKind.Property);
           const isString = properties.some(property => resolveType(model, property.type).kind === TypeKind.String);
           return { [sourceFile.path]: String(isString) };

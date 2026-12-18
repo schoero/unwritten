@@ -183,7 +183,6 @@ export interface ObjectType extends ObjectLikeTypeBase<TypeKind.Object> {
 export interface ObjectLiteralType extends ObjectLikeTypeBase<TypeKind.ObjectLiteral> {
 }
 
-/** A named type: what the user wrote, or a checker type that has an alias, a class, an interface, an enum or a type parameter as its origin. */
 export interface TypeReferenceType extends TypeBase<TypeKind.TypeReference> {
   name: Name;
   position?: Position;
@@ -192,7 +191,6 @@ export interface TypeReferenceType extends TypeBase<TypeKind.TypeReference> {
   typeArguments?: Type[];
 }
 
-/** A type without a name of its own, stored in the types of the model. */
 export interface AnonymousTypeReferenceType {
   kind: TypeKind.AnonymousTypeReference;
   typeId: TypeId;
