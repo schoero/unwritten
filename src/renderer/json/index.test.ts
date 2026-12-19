@@ -33,7 +33,7 @@ scope("JSONRenderer", "JSON", () => {
     it("should reference exported entities by id", () => {
       const [exportRecord] = json.entities[json.sourceFile].exports;
       expect(exportRecord.name).toBe("add");
-      expect(json.entities[exportRecord.id].kind).toBe(EntityKind.Function);
+      expect(json.entities[exportRecord.symbolId].kind).toBe(EntityKind.Function);
     });
 
   }

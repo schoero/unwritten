@@ -51,7 +51,7 @@ export function isDocumentableTypeEntity(entity: Entity): entity is Documentable
 export function getDocumentedExports(ctx: MarkupRenderContext, exports: ExportRecord[]): ExportableEntity[] {
 
   const entities = exports
-    .filter(exportRecord => !ctx.namespaceIds.includes(exportRecord.id))
+    .filter(exportRecord => !ctx.namespaceIds.includes(exportRecord.symbolId))
     .map(exportRecord => getExportedEntity(ctx, exportRecord));
 
   return filterExportableEntities(ctx, sortExportableEntities(ctx, entities));
@@ -109,7 +109,7 @@ export function documentReferencedType(ctx: MarkupRenderContext, entity: Documen
 
 function getExportedEntity(ctx: MarkupRenderContext, exportRecord: ExportRecord): ExportableEntity {
 
-  const entity = getEntity(ctx.model, exportRecord.id);
+  const entity = getEntity(ctx.model, exportRecord.symbolId);
 
   // `import * as name from "./module"; export { name };` exports a whole module under a name.
   if(isSourceFileEntity(entity)){

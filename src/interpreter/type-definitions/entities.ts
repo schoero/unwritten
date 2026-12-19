@@ -269,9 +269,9 @@ export interface EnumMemberEntity extends EntityBase<EntityKind.EnumMember>, JSD
 }
 
 export interface ExportRecord {
-  id: SymbolId;
   /** Differs from the name of the entity when it is exported under another one, as in `export { a as b }`. */
   name: Name;
+  symbolId: SymbolId;
 }
 
 export interface ModuleEntity extends EntityBase<EntityKind.Module>, JSDocProperties {

@@ -153,7 +153,7 @@ scope("Renderer", "Source registry", () => {
       const variableEntity = getEntity(model, getSymbolId(compilerContext, variableSymbol!), EntityKind.Variable);
       const namespaceEntity = getEntity(model, getSymbolId(compilerContext, namespaceSymbol!), EntityKind.Namespace);
 
-      const namespaceVariableEntity = getEntity(model, namespaceEntity.exports[0].id);
+      const namespaceVariableEntity = getEntity(model, namespaceEntity.exports[0].symbolId);
 
       assert(isVariableEntity(namespaceVariableEntity));
 

@@ -36,7 +36,7 @@ scope("Integration", "API", () => {
     `);
 
     const [sourceFile] = getEntities(model, model.entryFiles, EntityKind.SourceFile);
-    const exportedInterface = getEntity(model, sourceFile.exports[0].id, EntityKind.Interface);
+    const exportedInterface = getEntity(model, sourceFile.exports[0].symbolId, EntityKind.Interface);
     const [property] = getEntities(model, exportedInterface.properties, EntityKind.Property);
 
     expect(property.name).toBe("prop");

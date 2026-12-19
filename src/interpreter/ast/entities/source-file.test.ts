@@ -109,7 +109,7 @@ scope("Interpreter", EntityKind.SourceFile, () => {
 
       expect(sourceFile.exports).toHaveLength(1);
 
-      const namespaceEntity = getEntity(model, sourceFile.exports[0].id);
+      const namespaceEntity = getEntity(model, sourceFile.exports[0].symbolId);
       assert(isNamespaceEntity(namespaceEntity));
       expect(namespaceEntity.name).toBe("other");
 
@@ -133,7 +133,7 @@ scope("Interpreter", EntityKind.SourceFile, () => {
 
     it("should resolve export specifiers directly", () => {
       expect(sourceFile.exports).toHaveLength(1);
-      const variableEntity = getEntity(model, sourceFile.exports[0].id);
+      const variableEntity = getEntity(model, sourceFile.exports[0].symbolId);
       assert(isVariableEntity(variableEntity));
       expect(variableEntity.type.kind).toBe(TypeKind.StringLiteral);
     });
@@ -153,7 +153,7 @@ scope("Interpreter", EntityKind.SourceFile, () => {
     it("should record the name an entity is exported as", () => {
       expect(sourceFile.exports).toHaveLength(1);
       expect(sourceFile.exports[0].name).toBe("renamed");
-      expect(getEntity(model, sourceFile.exports[0].id, EntityKind.Function).name).toBe("impl");
+      expect(getEntity(model, sourceFile.exports[0].symbolId, EntityKind.Function).name).toBe("impl");
     });
 
   }
@@ -179,8 +179,8 @@ scope("Interpreter", EntityKind.SourceFile, () => {
     it("should export an imported module as its source file under the exported name", () => {
       expect(indexFile.exports).toHaveLength(1);
       expect(indexFile.exports[0].name).toBe("other");
-      expect(indexFile.exports[0].id).toBe(otherFile.symbolId);
-      expect(getEntity(model, indexFile.exports[0].id).kind).toBe(EntityKind.SourceFile);
+      expect(indexFile.exports[0].symbolId).toBe(otherFile.symbolId);
+      expect(getEntity(model, indexFile.exports[0].symbolId).kind).toBe(EntityKind.SourceFile);
     });
 
   }
@@ -197,7 +197,7 @@ scope("Interpreter", EntityKind.SourceFile, () => {
 
     it("should interpret modules that export themselves", () => {
       const selfRecord = sourceFile.exports.find(exportRecord => exportRecord.name === "self")!;
-      const self = getEntity(model, selfRecord.id, EntityKind.Namespace);
+      const self = getEntity(model, selfRecord.symbolId, EntityKind.Namespace);
       expect(self.exports.map(exportRecord => exportRecord.name).sort()).toStrictEqual(["self", "x"]);
     });
 

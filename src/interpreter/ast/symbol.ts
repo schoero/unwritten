@@ -243,7 +243,7 @@ export function getExportRecords(ctx: InterpreterContext, moduleSymbol: Symbol):
       return [];
     }
 
-    return [{ id: ensureEntity(ctx, resolvedSymbol), name }];
+    return [{ name, symbolId: ensureEntity(ctx, resolvedSymbol) }];
 
   });
 
