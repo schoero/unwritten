@@ -19,7 +19,7 @@ import { getEntity, resolveType } from "unwritten:utils/model";
 
 import type { Name } from "unwritten:interpreter:type-definitions/jsdoc";
 import type { SymbolId } from "unwritten:interpreter:type-definitions/shared";
-import type { Type, TypeReferenceType } from "unwritten:interpreter:type-definitions/types";
+import type { NamedReference, TypeReferenceType } from "unwritten:interpreter:type-definitions/types";
 import type { MarkupRenderContext } from "unwritten:renderer:markup/types-definitions/markup";
 import type { ASTNode } from "unwritten:renderer:markup/types-definitions/nodes";
 import type {
@@ -38,7 +38,7 @@ export function convertTypeReferenceTypeInline(ctx: MarkupRenderContext, typeRef
     }
   }
 
-  return convertReferenceByName(ctx, typeReferenceType.name, typeReferenceType.target, typeReferenceType.typeArguments);
+  return convertReferenceByName(ctx, typeReferenceType);
 
 }
 
@@ -55,7 +55,7 @@ export function convertTypeReferenceTypeMultiline(ctx: MarkupRenderContext, type
 }
 
 
-export function convertReferenceByName(ctx: MarkupRenderContext, name: Name, target: SymbolId | undefined, typeArguments: Type[] | undefined): ASTNode {
+export function convertReferenceByName(ctx: MarkupRenderContext, { name, target, typeArguments }: NamedReference): ASTNode {
 
   const renderConfig = getRenderConfig(ctx);
 

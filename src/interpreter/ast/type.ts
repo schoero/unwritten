@@ -102,6 +102,7 @@ import type { Declaration, Symbol, ObjectType as TSObjectType, Type as TSType, T
 import type { DiscoveryChain } from "unwritten:interpreter:type-definitions/build";
 import type { TypeId } from "unwritten:interpreter:type-definitions/shared";
 import type {
+  NamedReference,
   PrimitiveType,
   StoredType,
   TruncatedType,
@@ -340,16 +341,11 @@ function getNamedOrigin(ctx: InterpreterContext, type: TSType): Symbol | undefin
 
 function createNamedTypeReference(ctx: InterpreterContext, type: TSType, origin: Symbol, typeId: TypeId): TypeReferenceType {
 
-  const name = getNameBySymbol(ctx, origin);
-  const target = resolveTarget(ctx, origin);
-  const typeArguments = getTypeArgumentsOfOrigin(ctx, type);
   const kind = TypeKind.TypeReference;
 
   return {
     kind,
-    name,
-    target,
-    typeArguments,
+    ...getNamedReference(ctx, type, origin),
     typeId
   };
 
@@ -360,16 +356,20 @@ function createTruncatedType(ctx: InterpreterContext, type: TSType, origin: Symb
 
   const kind = TypeKind.Truncated;
 
-  if(!origin){
-    return { kind };
-  }
+  return origin
+    ? { kind, ...getNamedReference(ctx, type, origin) }
+    : { kind };
+
+}
+
+
+function getNamedReference(ctx: InterpreterContext, type: TSType, origin: Symbol): NamedReference {
 
   const name = getNameBySymbol(ctx, origin);
   const target = resolveTarget(ctx, origin);
   const typeArguments = getTypeArgumentsOfOrigin(ctx, type);
 
   return {
-    kind,
     name,
     target,
     typeArguments

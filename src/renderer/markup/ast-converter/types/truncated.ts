@@ -9,5 +9,5 @@ const TRUNCATED_TYPE_NAME = "…";
 
 
 export function convertTruncatedTypeInline(ctx: MarkupRenderContext, truncatedType: TruncatedType): ConvertedTypeInline {
-  return convertReferenceByName(ctx, truncatedType.name ?? TRUNCATED_TYPE_NAME, truncatedType.target, truncatedType.typeArguments);
+  return convertReferenceByName(ctx, { ...truncatedType, name: truncatedType.name ?? TRUNCATED_TYPE_NAME });
 }

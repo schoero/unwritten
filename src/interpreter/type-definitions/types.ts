@@ -183,12 +183,15 @@ export interface ObjectType extends ObjectLikeTypeBase<TypeKind.Object> {
 export interface ObjectLiteralType extends ObjectLikeTypeBase<TypeKind.ObjectLiteral> {
 }
 
-export interface TypeReferenceType extends TypeBase<TypeKind.TypeReference> {
+export interface NamedReference {
   name: Name;
-  position?: Position;
   /** Absent when the name doesn't resolve to an entity of the project, for example a library type. */
   target?: SymbolId;
   typeArguments?: Type[];
+}
+
+export interface TypeReferenceType extends TypeBase<TypeKind.TypeReference>, NamedReference {
+  position?: Position;
 }
 
 export interface AnonymousTypeReferenceType {
@@ -197,11 +200,8 @@ export interface AnonymousTypeReferenceType {
 }
 
 /** A type that was not built because it keeps creating new instantiations of the same generic. */
-export interface TruncatedType {
+export interface TruncatedType extends Partial<NamedReference> {
   kind: TypeKind.Truncated;
-  name?: Name;
-  target?: SymbolId;
-  typeArguments?: Type[];
 }
 
 export interface ExpressionType extends TypeBase<TypeKind.Expression> {
@@ -213,11 +213,8 @@ export interface ExpressionType extends TypeBase<TypeKind.Expression> {
   typeArguments?: Type[];
 }
 
-export interface TypeQueryType extends TypeBase<TypeKind.TypeQuery> {
-  name?: Name;
+export interface TypeQueryType extends TypeBase<TypeKind.TypeQuery>, Partial<NamedReference> {
   position?: Position;
-  target?: SymbolId;
-  typeArguments?: Type[];
 }
 
 export interface ArrayType extends TypeBase<TypeKind.Array> {
