@@ -61,10 +61,10 @@ export function registerAnchor(ctx: MarkupRenderContext, name: Name, id: ID | ID
 
 }
 
-export function unregisterAnchor(ctx: MarkupRenderContext, id: ID | ID[]): void {
+export function unregisterAnchor(ctx: MarkupRenderContext, id: ID | ID[], name?: Name): void {
 
   const ids = Array.isArray(id) ? id : [id];
-  const anchor = findRegisteredAnchorData(ctx, id);
+  const anchor = findRegisteredAnchorData(ctx, id, name);
 
   if(anchor === undefined){
     return;
@@ -107,13 +107,13 @@ export function registerAnonymousAnchor(ctx: MarkupRenderContext, name: Name): A
 
 }
 
-export function getAnchorLink(ctx: MarkupRenderContext, id: ID | ID[]): string | undefined {
+export function getAnchorLink(ctx: MarkupRenderContext, id: ID | ID[], name?: Name): string | undefined {
 
   const { relative } = ctx.dependencies.path;
 
   const ids = Array.isArray(id) ? id : [id];
 
-  const anchor = findRegisteredAnchorData(ctx, ids);
+  const anchor = findRegisteredAnchorData(ctx, ids, name);
 
   if(anchor === undefined){
     return;
@@ -127,11 +127,11 @@ export function getAnchorLink(ctx: MarkupRenderContext, id: ID | ID[]): string |
 
 }
 
-export function getAnchorId(ctx: MarkupRenderContext, id: ID | ID[]): string | undefined {
+export function getAnchorId(ctx: MarkupRenderContext, id: ID | ID[], name?: Name): string | undefined {
 
   const ids = Array.isArray(id) ? id : [id];
 
-  const anchor = findRegisteredAnchorData(ctx, ids);
+  const anchor = findRegisteredAnchorData(ctx, ids, name);
 
   if(anchor === undefined){
     return;
@@ -217,9 +217,11 @@ function updateAnchorIdIndex(sourceFile: SourceFile, id: ID): void {
 }
 
 // Anchors in the current file come first, so that a link stays in the file when an entity is documented in several files.
-function findRegisteredAnchorData(ctx: MarkupRenderContext, id: ID | ID[]): undefined | { anchorId: AnchorID; index: number; sourceFile: SourceFile; } {
+// An entity can also have several sections in one file, like a member that two classes inherit. The name picks the section, because the ids are the same in each.
+function findRegisteredAnchorData(ctx: MarkupRenderContext, id: ID | ID[], name?: Name): undefined | { anchorId: AnchorID; index: number; sourceFile: SourceFile; } {
 
   const ids = Array.isArray(id) ? id : [id];
+  const namedAnchorId = name === undefined ? undefined : convertTextToAnchorId(name);
 
   const fromCurrentSourceFile = ids.some(id => id <= MAX_ANONYMOUS_ID);
 
@@ -228,6 +230,17 @@ function findRegisteredAnchorData(ctx: MarkupRenderContext, id: ID | ID[]): unde
     : [ctx.currentFile, ...ctx.links.filter(sourceFile => sourceFile.id !== ctx.currentFile.id)];
 
   for(const sourceFile of sourceFiles){
+
+    if(namedAnchorId !== undefined){
+
+      const index = sourceFile.links.get(namedAnchorId)?.findIndex(storedIds => storedIds.some(storedId => ids.includes(storedId))) ?? -1;
+
+      if(index !== -1){
+        return { anchorId: namedAnchorId, index, sourceFile };
+      }
+
+    }
+
     for(const id of ids){
 
       const anchorId = sourceFile.anchorIds.get(id);

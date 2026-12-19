@@ -15,7 +15,7 @@ export function renderSpanNode(ctx: MarkdownRenderContext, spanNode: SpanNode): 
   }
 
   const id = hasAnchor(spanNode)
-    ? getAnchorId(ctx, spanNode.ids)
+    ? getAnchorId(ctx, spanNode.ids, spanNode.name)
     : undefined;
 
   const idAttribute = id ? ` id="${id}"` : "";

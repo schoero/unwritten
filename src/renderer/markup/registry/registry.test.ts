@@ -11,7 +11,7 @@ import { assert } from "unwritten:utils/general";
 import { getEntity } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
-import { convertTextToAnchorId, getAnchorLink, registerAnchor } from "./registry";
+import { convertTextToAnchorId, getAnchorId, getAnchorLink, registerAnchor, unregisterAnchor } from "./registry";
 
 
 scope("Renderer", "Source registry", () => {
@@ -175,6 +175,25 @@ scope("Renderer", "Source registry", () => {
 
       expect(variableAnchorText).toBe("#test");
       expect(namespaceAnchorText).toBe("#test-1");
+
+    });
+
+    it("should prefer the anchor of the given name if an id is registered under several names", () => {
+
+      const ctx = createRenderContext(BuiltInRenderers.HTML);
+
+      registerAnchor(ctx, "Derived.method()", 1);
+      registerAnchor(ctx, "Base.method()", 1);
+
+      expect(getAnchorLink(ctx, 1)).toBe("#derivedmethod");
+      expect(getAnchorLink(ctx, 1, "Derived.method()")).toBe("#derivedmethod");
+      expect(getAnchorLink(ctx, 1, "Base.method()")).toBe("#basemethod");
+      expect(getAnchorId(ctx, 1, "Base.method()")).toBe("basemethod");
+
+      unregisterAnchor(ctx, 1, "Base.method()");
+
+      expect(getAnchorLink(ctx, 1, "Derived.method()")).toBe("#derivedmethod");
+      expect(getAnchorLink(ctx, 1, "Base.method()")).toBe("#derivedmethod");
 
     });
 

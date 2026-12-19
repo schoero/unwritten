@@ -49,6 +49,12 @@ scope("MarkupRenderer", "Exports", () => {
     return Object.values(ctx.renderer.render(ctx, model));
   }
 
+  function renderHTML(code: string) {
+    const { model } = compile(code);
+    const ctx = createRenderContext(BuiltInRenderers.HTML, model);
+    return Object.values(ctx.renderer.render(ctx, model));
+  }
+
   {
 
     const testFileContent = ts`
@@ -97,6 +103,35 @@ scope("MarkupRenderer", "Exports", () => {
       const derivedValue = lines.findIndex(line => line === "#### Derived.value");
       const type = lines.findIndex((line, index) => index > derivedValue && line.startsWith("##### Type"));
       expect(lines[type + 2].trim()).toBe("number");
+    });
+
+  }
+
+  {
+
+    const testFileContent = ts`
+      class Base {
+        baseMethod(): void {}
+      }
+      export class Derived extends Base {}
+      export function getBase(): Base {
+        return new Base();
+      }
+    `;
+
+    const [markdown] = renderMarkdown(testFileContent);
+    const [html] = renderHTML(testFileContent);
+
+    it("should link inherited members in the table of contents to the section of their own class", () => {
+      expect(markdown).toContain("[baseMethod()](#derivedbasemethod)");
+      expect(markdown).toContain("[baseMethod()](#basebasemethod)");
+      expect(html).toContain("<a href=\"#derivedbasemethod\">baseMethod()</a>");
+      expect(html).toContain("<a href=\"#basebasemethod\">baseMethod()</a>");
+    });
+
+    it("should give inherited members a unique id in each class", () => {
+      expect(html).toContain("<h4 id=\"derivedbasemethod\">Derived.baseMethod()</h4>");
+      expect(html).toContain("<h4 id=\"basebasemethod\">Base.baseMethod()</h4>");
     });
 
   }
