@@ -245,14 +245,37 @@ scope("MarkupRenderer", TypeKind.TypeReference, () => {
       interface Hidden {
         value: string;
       }
+      /** @internal */
+      export interface ExportedHidden {
+        value: string;
+      }
       export type Exported = Hidden;
+      export type ExportedFromHidden = ExportedHidden;
     `;
 
     const [content] = renderMarkdown(testFileContent);
 
-    it("should not document types that are tagged as internal and render their name", () => {
+    it("should not document types that are tagged as internal, but write them out where they are used", () => {
       expect(extractSection("Hidden", content)).toBeUndefined();
       expect(extractTypeOfRenderedContent("Exported", content).inlineType.trim()).toBe("Hidden");
+      expect(extractTypeOfRenderedContent("Exported", content).multilineType).toContain("value string");
+    });
+
+    it("should write out exported types that are tagged as internal where they are used", () => {
+      expect(extractSection("ExportedHidden", content)).toBeUndefined();
+      expect(extractTypeOfRenderedContent("ExportedFromHidden", content).inlineType.trim()).toBe("ExportedHidden");
+      expect(extractTypeOfRenderedContent("ExportedFromHidden", content).multilineType).toContain("value string");
+    });
+
+    const { model } = compile(testFileContent);
+    const ctx = createRenderContext(BuiltInRenderers.Markdown, model);
+    ctx.config.renderConfig.markdown.renderInternalEntities = true;
+    const [contentWithInternal] = Object.values(ctx.renderer.render(ctx, model));
+
+    it("should link to types that are tagged as internal if internal entities are rendered", () => {
+      expect(extractSection("Hidden", contentWithInternal)).toContain("value string");
+      expect(extractTypeOfRenderedContent("Exported", contentWithInternal).inlineType).toContain("[Hidden](#hidden)");
+      expect(extractTypeOfRenderedContent("Exported", contentWithInternal).multilineType).toBeUndefined();
     });
 
   }

@@ -79,7 +79,7 @@ export function collectExportedIds(ctx: MarkupRenderContext, sourceFiles: Source
 }
 
 
-// Variables, functions and namespaces only have a section if an entry file exports them. Enum members never have one, but their name says more than their value.
+// Variables, functions and namespaces only have a section if an entry file exports them. Types have one unless `@internal` hides them, and a hidden type is written out where it is used, because the types that use it are still public. Enum members never have one, but their name says more than their value.
 export function isTargetReferencedByName(ctx: MarkupRenderContext, target: SymbolId | undefined): target is SymbolId {
 
   if(target === undefined){
@@ -88,8 +88,11 @@ export function isTargetReferencedByName(ctx: MarkupRenderContext, target: Symbo
 
   const entity = getEntity(ctx.model, target);
 
+  if(isDocumentableTypeEntity(entity)){
+    return isRenderedEntity(ctx, entity);
+  }
+
   return ctx.exportedIds.has(target) ||
-    isDocumentableTypeEntity(entity) ||
     isEnumMemberEntity(entity) ||
     isTypeParameterEntity(entity);
 
@@ -97,20 +100,10 @@ export function isTargetReferencedByName(ctx: MarkupRenderContext, target: Symbo
 
 
 // A type that no entry file exports gets a section in the current file, so that every reference to it can link.
-export function documentReferencedType(ctx: MarkupRenderContext, entity: DocumentableTypeEntity): boolean {
-
-  if(ctx.exportedIds.has(entity.symbolId)){
-    return true;
+export function documentReferencedType(ctx: MarkupRenderContext, entity: DocumentableTypeEntity): void {
+  if(!ctx.exportedIds.has(entity.symbolId)){
+    ctx.internalIds.add(entity.symbolId);
   }
-
-  if(!isRenderedEntity(ctx, entity)){
-    return false;
-  }
-
-  ctx.internalIds.add(entity.symbolId);
-
-  return true;
-
 }
 
 

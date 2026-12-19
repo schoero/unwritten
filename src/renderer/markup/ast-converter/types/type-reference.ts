@@ -80,8 +80,8 @@ function convertTarget(ctx: MarkupRenderContext, name: Name, target: SymbolId, e
 
   const entity = getEntity(ctx.model, target);
 
-  if(isDocumentableTypeEntity(entity) && !documentReferencedType(ctx, entity)){
-    return encapsulatedName;
+  if(isDocumentableTypeEntity(entity)){
+    documentReferencedType(ctx, entity);
   }
 
   return createAnchorNode(name, target, renderNode(ctx, encapsulatedName));
