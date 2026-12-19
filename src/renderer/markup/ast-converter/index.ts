@@ -157,22 +157,22 @@ export function convertEntityForTableOfContents(ctx: MarkupRenderContext, entity
 }
 
 
-export function convertEntityForDocumentation(ctx: MarkupRenderContext, entity: ExportableEntity, internal: boolean = false): ConvertedEntitiesForDocumentation {
+export function convertEntityForDocumentation(ctx: MarkupRenderContext, entity: ExportableEntity): ConvertedEntitiesForDocumentation {
 
   if(isFunctionEntity(entity)){
     return convertFunctionLikeEntityForDocumentation(ctx, entity);
   } else if(isInterfaceEntity(entity)){
-    return convertInterfaceEntityForDocumentation(ctx, entity, internal);
+    return convertInterfaceEntityForDocumentation(ctx, entity);
   } else if(isVariableEntity(entity)){
     return convertVariableEntityForDocumentation(ctx, entity);
   } else if(isNamespaceEntity(entity)){
     return convertNamespaceEntityForDocumentation(ctx, entity);
   } else if(isTypeAliasEntity(entity)){
-    return convertTypeAliasEntityForDocumentation(ctx, entity, internal);
+    return convertTypeAliasEntityForDocumentation(ctx, entity);
   } else if(isEnumEntity(entity)){
-    return convertEnumEntityForDocumentation(ctx, entity, internal);
+    return convertEnumEntityForDocumentation(ctx, entity);
   } else if(isClassEntity(entity)){
-    return convertClassEntityForDocumentation(ctx, entity, internal);
+    return convertClassEntityForDocumentation(ctx, entity);
   } else if(isExportAssignmentEntity(entity)){
     return convertExportAssignmentEntityForDocumentation(ctx, entity);
   } else if(isModuleEntity(entity)){
@@ -307,7 +307,7 @@ function convertInternalEntities(ctx: MarkupRenderContext): DocumentedEntity[] {
     assert(isDocumentableTypeEntity(entity), `A ${entity.kind} can not be documented as an internal type`);
 
     internalEntities.push({
-      documentation: convertEntityForDocumentation(ctx, entity, true),
+      documentation: convertEntityForDocumentation(ctx, entity),
       entity
     });
 

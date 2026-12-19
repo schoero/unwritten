@@ -59,11 +59,11 @@ export function convertTypeAliasEntityForTableOfContents(ctx: MarkupRenderContex
   return convertTypeAliasEntityToAnchor(ctx, typeAliasEntity);
 }
 
-export function convertTypeAliasEntityForDocumentation(ctx: MarkupRenderContext, typeAliasEntity: TypeAliasEntity, internal: boolean = false): ConvertedTypeAliasEntityForDocumentation {
+export function convertTypeAliasEntityForDocumentation(ctx: MarkupRenderContext, typeAliasEntity: TypeAliasEntity): ConvertedTypeAliasEntityForDocumentation {
 
   const signature = convertTypeAliasSignature(ctx, typeAliasEntity, "documentation");
   const position = convertPositionForDocumentation(ctx, typeAliasEntity.position);
-  const tags = convertTagsForDocumentation(ctx, typeAliasEntity, internal);
+  const tags = convertTagsForDocumentation(ctx, typeAliasEntity);
 
   const typeParameterEntities = convertTypeParameterEntitiesForDocumentation(ctx, getTypeParameterEntities(ctx, typeAliasEntity));
   const type = convertTypeForDocumentation(ctx, typeAliasEntity.type);

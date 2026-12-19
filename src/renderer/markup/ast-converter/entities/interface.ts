@@ -77,7 +77,7 @@ export function convertInterfaceEntityForTableOfContents(ctx: MarkupRenderContex
   return convertInterfaceEntityToAnchor(ctx, interfaceEntity);
 }
 
-export function convertInterfaceEntityForDocumentation(ctx: MarkupRenderContext, interfaceEntity: InterfaceEntity | MergedInterfaceEntity, internal: boolean = false): ConvertedInterfaceEntityForDocumentation {
+export function convertInterfaceEntityForDocumentation(ctx: MarkupRenderContext, interfaceEntity: InterfaceEntity | MergedInterfaceEntity): ConvertedInterfaceEntityForDocumentation {
 
   const renderConfig = getRenderConfig(ctx);
 
@@ -94,7 +94,7 @@ export function convertInterfaceEntityForDocumentation(ctx: MarkupRenderContext,
   const anchor = registerAnchor(ctx, prefixedDocumentationName, symbolId);
 
   const position = convertPositionForDocumentation(ctx, interfaceEntity.position);
-  const tags = convertTagsForDocumentation(ctx, interfaceEntity, internal);
+  const tags = convertTagsForDocumentation(ctx, interfaceEntity);
   const typeParameters = convertTypeParameterEntitiesForDocumentation(ctx, getTypeParameterEntities(ctx, interfaceEntity));
 
   const description = interfaceEntity.description && convertDescriptionForDocumentation(ctx, interfaceEntity.description);

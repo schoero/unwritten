@@ -63,7 +63,7 @@ export function convertEnumEntityForTableOfContents(ctx: MarkupRenderContext, en
 }
 
 
-export function convertEnumEntityForDocumentation(ctx: MarkupRenderContext, enumEntity: EnumEntity | MergedEnumEntity, internal: boolean = false): ConvertedEnumEntityForDocumentation {
+export function convertEnumEntityForDocumentation(ctx: MarkupRenderContext, enumEntity: EnumEntity | MergedEnumEntity): ConvertedEnumEntityForDocumentation {
 
   const name = enumEntity.name;
   const symbolId = enumEntity.symbolId;
@@ -78,7 +78,7 @@ export function convertEnumEntityForDocumentation(ctx: MarkupRenderContext, enum
   const anchor = registerAnchor(ctx, prefixedDocumentationName, symbolId);
 
   const position = convertPositionForDocumentation(ctx, enumEntity.position);
-  const tags = convertTagsForDocumentation(ctx, enumEntity, internal);
+  const tags = convertTagsForDocumentation(ctx, enumEntity);
 
   const description = enumEntity.description && convertDescriptionForDocumentation(ctx, enumEntity.description);
   const remarks = enumEntity.remarks && convertRemarksForDocumentation(ctx, enumEntity.remarks);

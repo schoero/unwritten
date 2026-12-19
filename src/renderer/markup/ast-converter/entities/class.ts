@@ -152,7 +152,7 @@ export function convertClassEntityForTableOfContents(ctx: MarkupRenderContext, c
 }
 
 
-export function convertClassEntityForDocumentation(ctx: MarkupRenderContext, classEntity: ClassEntity, internal: boolean = false): ConvertedClassEntityForDocumentation {
+export function convertClassEntityForDocumentation(ctx: MarkupRenderContext, classEntity: ClassEntity): ConvertedClassEntityForDocumentation {
 
   const renderConfig = getRenderConfig(ctx);
   const translate = getTranslator(ctx);
@@ -173,7 +173,7 @@ export function convertClassEntityForDocumentation(ctx: MarkupRenderContext, cla
   return withMemberContext(ctx, classEntity.name, ctx => {
 
     const position = convertPositionForDocumentation(ctx, classEntity.position);
-    const tags = convertTagsForDocumentation(ctx, classEntity, internal);
+    const tags = convertTagsForDocumentation(ctx, classEntity);
 
     const description = classEntity.description && convertDescriptionForDocumentation(ctx, classEntity.description);
     const example = classEntity.example && convertExamplesForDocumentation(ctx, classEntity.example);
