@@ -13,6 +13,8 @@ import { ts } from "unwritten:utils/template";
 
 import { convertTextToAnchorId, getAnchorId, getAnchorLink, registerAnchor, unregisterAnchor } from "./registry";
 
+import type { SymbolId } from "unwritten:interpreter:type-definitions/shared";
+
 
 scope("Renderer", "Source registry", () => {
 
@@ -96,7 +98,7 @@ scope("Renderer", "Source registry", () => {
         const anchor = registerAnchor(
           ctx,
           "test",
-          1
+          1 as SymbolId
         );
 
         const anchorText = getAnchorLink(ctx, anchor.ids);
@@ -109,7 +111,7 @@ scope("Renderer", "Source registry", () => {
         const anchor = registerAnchor(
           ctx,
           "test",
-          1
+          1 as SymbolId
         );
 
         const anchorText = getAnchorLink(ctx, anchor.ids);
@@ -122,11 +124,11 @@ scope("Renderer", "Source registry", () => {
         const anchor = registerAnchor(
           ctx,
           "test",
-          [2, 3]
+          [2 as SymbolId, 3 as SymbolId]
         );
 
-        const anchorText = getAnchorLink(ctx, 2);
-        const anchorText2 = getAnchorLink(ctx, 3);
+        const anchorText = getAnchorLink(ctx, 2 as SymbolId);
+        const anchorText2 = getAnchorLink(ctx, 3 as SymbolId);
         const anchorText3 = getAnchorLink(ctx, anchor.ids);
 
         expect(anchorText).toStrictEqual(anchorText2);
@@ -182,18 +184,18 @@ scope("Renderer", "Source registry", () => {
 
       const ctx = createRenderContext(BuiltInRenderers.HTML);
 
-      registerAnchor(ctx, "Derived.method()", 1);
-      registerAnchor(ctx, "Base.method()", 1);
+      registerAnchor(ctx, "Derived.method()", 1 as SymbolId);
+      registerAnchor(ctx, "Base.method()", 1 as SymbolId);
 
-      expect(getAnchorLink(ctx, 1)).toBe("#derivedmethod");
-      expect(getAnchorLink(ctx, 1, "Derived.method()")).toBe("#derivedmethod");
-      expect(getAnchorLink(ctx, 1, "Base.method()")).toBe("#basemethod");
-      expect(getAnchorId(ctx, 1, "Base.method()")).toBe("basemethod");
+      expect(getAnchorLink(ctx, 1 as SymbolId)).toBe("#derivedmethod");
+      expect(getAnchorLink(ctx, 1 as SymbolId, "Derived.method()")).toBe("#derivedmethod");
+      expect(getAnchorLink(ctx, 1 as SymbolId, "Base.method()")).toBe("#basemethod");
+      expect(getAnchorId(ctx, 1 as SymbolId, "Base.method()")).toBe("basemethod");
 
-      unregisterAnchor(ctx, 1, "Base.method()");
+      unregisterAnchor(ctx, 1 as SymbolId, "Base.method()");
 
-      expect(getAnchorLink(ctx, 1, "Derived.method()")).toBe("#derivedmethod");
-      expect(getAnchorLink(ctx, 1, "Base.method()")).toBe("#derivedmethod");
+      expect(getAnchorLink(ctx, 1 as SymbolId, "Derived.method()")).toBe("#derivedmethod");
+      expect(getAnchorLink(ctx, 1 as SymbolId, "Base.method()")).toBe("#derivedmethod");
 
     });
 

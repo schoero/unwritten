@@ -10,6 +10,8 @@ import { md } from "unwritten:utils/template";
 
 import { renderSpanNode } from "./span";
 
+import type { SymbolId } from "unwritten:interpreter:type-definitions/shared";
+
 
 scope("MarkdownRenderer", "SpanNode", () => {
 
@@ -32,7 +34,7 @@ scope("MarkdownRenderer", "SpanNode", () => {
 
     void attachTestRegistry(ctx);
 
-    const anchor = registerAnchor(ctx, "test", 1);
+    const anchor = registerAnchor(ctx, "test", 1 as SymbolId);
     const spanNode = createSpanNode(anchor, "text");
     expect(renderSpanNode(ctx, spanNode)).toBe(md`
       <span id="test">text</span>

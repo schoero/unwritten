@@ -3,9 +3,9 @@ import { isTitleNode } from "unwritten:renderer/markup/typeguards/renderer.js";
 
 import { ASTNodeKinds } from "../enums/nodes";
 
-import type { ID, Name } from "unwritten:interpreter:type-definitions/jsdoc";
+import type { Name } from "unwritten:interpreter:type-definitions/jsdoc";
 import type { SectionType } from "unwritten:renderer:markup/types-definitions/sections";
-import type { AnchorTarget } from "unwritten:renderer/markup/registry/registry";
+import type { AnchorTarget, AnchorTargetId } from "unwritten:renderer/markup/registry/registry";
 
 import type {
   AnchorNode,
@@ -26,7 +26,7 @@ import type {
 } from "../types-definitions/nodes";
 
 
-export function createAnchorNode(name: Name, id: ID, displayName = name): AnchorNode {
+export function createAnchorNode(name: Name, id: AnchorTargetId, displayName = name): AnchorNode {
   return {
     children: [name],
     displayName,

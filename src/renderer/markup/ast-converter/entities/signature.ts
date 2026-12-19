@@ -44,7 +44,11 @@ import {
   convertThrowsForDocumentation,
   convertThrowsForType
 } from "unwritten:renderer/markup/ast-converter/shared/throws";
-import { registerAnchor, registerAnonymousAnchor } from "unwritten:renderer/markup/registry/registry";
+import {
+  getDeclarationAnchorTargetId,
+  registerAnchor,
+  registerAnonymousAnchor
+} from "unwritten:renderer/markup/registry/registry";
 import { isRenderParentNamesEnabled, renderMemberContext } from "unwritten:renderer/markup/utils/context";
 import { getRenderConfig } from "unwritten:renderer/utils/config";
 import { isClassConstructorSignatureEntity } from "unwritten:typeguards/entities";
@@ -64,8 +68,7 @@ import type {
 
 export function convertSignatureEntityToAnchor(ctx: MarkupRenderContext, signatureEntity: ExplicitSignatureEntity, displayName?: string): AnchorNode {
 
-  // TODO: Workaround collisions with symbol ids
-  const id = Number.MAX_SAFE_INTEGER - signatureEntity.declarationId;
+  const id = getDeclarationAnchorTargetId(signatureEntity.declarationId);
 
   const convertedSignatureForDocumentation = convertSignature(ctx, signatureEntity, "documentation");
   const renderedSignatureForDocumentation = renderNode(ctx, convertedSignatureForDocumentation);
@@ -99,8 +102,7 @@ export function convertSignatureEntityForTableOfContents(ctx: MarkupRenderContex
 
 export function convertSignatureEntityForDocumentation(ctx: MarkupRenderContext, signatureEntity: ExplicitSignatureEntity): ConvertedSignatureEntityForDocumentation {
 
-  // TODO: Workaround collisions with symbol ids
-  const declarationId = Number.MAX_SAFE_INTEGER - signatureEntity.declarationId;
+  const declarationId = getDeclarationAnchorTargetId(signatureEntity.declarationId);
   const symbolId = signatureEntity.symbolId;
 
   const signature = convertSignature(ctx, signatureEntity, "documentation");

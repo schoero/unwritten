@@ -60,7 +60,6 @@ export interface JSDocGenericTag extends JSDocBase<JSDocKind.Generic> {
 }
 
 export type Name = string;
-export type ID = number;
 
 export type Description = JSDocTags;
 export type See = JSDocSeeTag[];

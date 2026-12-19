@@ -9,6 +9,8 @@ import { html } from "unwritten:utils/template";
 
 import { renderTitleNode } from "./title";
 
+import type { SymbolId } from "unwritten:interpreter:type-definitions/shared";
+
 
 scope("HTMLRenderer", "InlineTitleNode", () => {
 
@@ -128,7 +130,7 @@ scope("HTMLRenderer", "InlineTitleNode", () => {
     void attachTestRegistry(ctx);
 
     const title = "Title";
-    const anchor = registerAnchor(ctx, title, 1);
+    const anchor = registerAnchor(ctx, title, 1 as SymbolId);
 
     const titleNode = createTitleNode(title, anchor, createParagraphNode("Paragraph"));
 

@@ -8,6 +8,8 @@ import { html } from "unwritten:utils/template";
 
 import { renderSpanNode } from "./span";
 
+import type { SymbolId } from "unwritten:interpreter:type-definitions/shared";
+
 
 scope("HTMLRenderer", "SpanNode", () => {
 
@@ -26,7 +28,7 @@ scope("HTMLRenderer", "SpanNode", () => {
   });
 
   it("should render an id if available", () => {
-    const anchor = registerAnchor(ctx, "test", 1);
+    const anchor = registerAnchor(ctx, "test", 1 as SymbolId);
     const spanNode = createSpanNode(anchor, "text");
     expect(renderSpanNode(ctx, spanNode)).toBe(html`
       <span id="test">text</span>

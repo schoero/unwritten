@@ -9,6 +9,8 @@ import { md } from "unwritten:utils/template";
 
 import { renderSectionNode } from "./section";
 
+import type { SymbolId } from "unwritten:interpreter:type-definitions/shared";
+
 
 scope("MarkdownRenderer", "SectionNode", () => {
 
@@ -98,7 +100,7 @@ scope("MarkdownRenderer", "SectionNode", () => {
       undefined,
       createTitleNode(
         "title",
-        registerAnchor(ctx, "title", 1),
+        registerAnchor(ctx, "title", 1 as SymbolId),
         createSectionNode(
           undefined,
           "Nested content"

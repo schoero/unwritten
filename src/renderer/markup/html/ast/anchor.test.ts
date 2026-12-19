@@ -8,6 +8,8 @@ import { html } from "unwritten:utils/template";
 
 import { renderAnchorNode } from "./anchor";
 
+import type { SymbolId } from "unwritten:interpreter:type-definitions/shared";
+
 
 scope("HTMLRenderer", "AnchorNode", () => {
 
@@ -15,7 +17,7 @@ scope("HTMLRenderer", "AnchorNode", () => {
 
     const ctx = createRenderContext();
 
-    const anchor = registerAnchor(ctx, "AnchorText", 1);
+    const anchor = registerAnchor(ctx, "AnchorText", 1 as SymbolId);
     const anchorNode = createAnchorNode(anchor.name, anchor.ids[0]);
     expect(renderAnchorNode(ctx, anchorNode)).toBe(html`
       <a href="#anchortext">AnchorText</a>
@@ -27,8 +29,8 @@ scope("HTMLRenderer", "AnchorNode", () => {
 
     const ctx = createRenderContext();
 
-    const anchor1 = registerAnchor(ctx, "AnchorText", 1);
-    const anchor2 = registerAnchor(ctx, "AnchorText", 2);
+    const anchor1 = registerAnchor(ctx, "AnchorText", 1 as SymbolId);
+    const anchor2 = registerAnchor(ctx, "AnchorText", 2 as SymbolId);
     const anchorNode = createAnchorNode(anchor2.name, anchor2.ids[0]);
     expect(renderAnchorNode(ctx, anchorNode)).toBe(html`
       <a href="#anchortext-1">AnchorText</a>
@@ -40,7 +42,7 @@ scope("HTMLRenderer", "AnchorNode", () => {
 
     const ctx = createRenderContext();
 
-    const anchor = registerAnchor(ctx, "AnchorText", 1);
+    const anchor = registerAnchor(ctx, "AnchorText", 1 as SymbolId);
     const anchorNode = createAnchorNode(anchor.name, anchor.ids[0], "AnchorDisplayName");
     expect(renderAnchorNode(ctx, anchorNode)).toBe(html`
       <a href="#anchortext">AnchorDisplayName</a>
