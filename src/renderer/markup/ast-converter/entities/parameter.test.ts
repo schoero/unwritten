@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { createFunctionEntity } from "unwritten:interpreter/ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
 import { EntityKind } from "unwritten:interpreter/enums/entity";
 import {
   convertParameterEntitiesForDocumentation,
@@ -13,6 +13,7 @@ import { compile } from "unwritten:tests:utils/compile";
 import { createRenderContext } from "unwritten:tests:utils/context";
 import { scope } from "unwritten:tests:utils/scope";
 import { assert } from "unwritten:utils/general";
+import { getEntities, getEntity } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -24,12 +25,12 @@ scope("MarkupRenderer", EntityKind.Parameter, () => {
       export function test(param: number) {}
     `;
 
-    const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "test")!;
-    const functionEntity = createFunctionEntity(compilerContext, symbol);
-    const parameterEntities = functionEntity.signatures[0].parameters;
-    const ctx = createRenderContext(BuiltInRenderers.Markdown);
+    const functionEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.Function);
+    const parameterEntities = getEntities(model, functionEntity.signatures[0].parameters!, EntityKind.Parameter);
+    const ctx = createRenderContext(BuiltInRenderers.Markdown, model);
 
     const convertedParametersForSignature = convertParameterEntitiesForSignature(ctx, parameterEntities);
     const convertedParameterForDocumentation = convertParameterEntitiesForDocumentation(ctx, parameterEntities);
@@ -56,12 +57,12 @@ scope("MarkupRenderer", EntityKind.Parameter, () => {
       export function test(a: number, b?: number) {}
     `;
 
-    const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "test")!;
-    const functionEntity = createFunctionEntity(compilerContext, symbol);
-    const parameterEntities = functionEntity.signatures[0].parameters;
-    const ctx = createRenderContext();
+    const functionEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.Function);
+    const parameterEntities = getEntities(model, functionEntity.signatures[0].parameters!, EntityKind.Parameter);
+    const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
     const convertedParametersForSignature = convertParameterEntitiesForSignature(ctx, parameterEntities);
     const convertedParameterForDocumentation = convertParameterEntitiesForDocumentation(ctx, parameterEntities);
@@ -85,12 +86,12 @@ scope("MarkupRenderer", EntityKind.Parameter, () => {
       export function test(a: number, ...b: number[]) {}
     `;
 
-    const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "test")!;
-    const functionEntity = createFunctionEntity(compilerContext, symbol);
-    const parameterEntities = functionEntity.signatures[0].parameters;
-    const ctx = createRenderContext();
+    const functionEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.Function);
+    const parameterEntities = getEntities(model, functionEntity.signatures[0].parameters!, EntityKind.Parameter);
+    const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
     const convertedParametersForSignature = convertParameterEntitiesForSignature(ctx, parameterEntities);
     const convertedParameterForDocumentation = convertParameterEntitiesForDocumentation(ctx, parameterEntities);
@@ -114,12 +115,12 @@ scope("MarkupRenderer", EntityKind.Parameter, () => {
       export function test(a: number = 7) {}
     `;
 
-    const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "test")!;
-    const functionEntity = createFunctionEntity(compilerContext, symbol);
-    const parameterEntities = functionEntity.signatures[0].parameters;
-    const ctx = createRenderContext();
+    const functionEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.Function);
+    const parameterEntities = getEntities(model, functionEntity.signatures[0].parameters!, EntityKind.Parameter);
+    const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
     const convertedParametersForSignature = convertParameterEntitiesForSignature(ctx, parameterEntities);
     const convertedParameterForDocumentation = convertParameterEntitiesForDocumentation(ctx, parameterEntities);
@@ -147,12 +148,12 @@ scope("MarkupRenderer", EntityKind.Parameter, () => {
       export function test(a: number = 7) {}
     `;
 
-    const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "test")!;
-    const functionEntity = createFunctionEntity(compilerContext, symbol);
-    const parameterEntities = functionEntity.signatures[0].parameters;
-    const ctx = createRenderContext();
+    const functionEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.Function);
+    const parameterEntities = getEntities(model, functionEntity.signatures[0].parameters!, EntityKind.Parameter);
+    const ctx = createRenderContext(BuiltInRenderers.HTML, model);
     ctx.config.renderConfig.html.renderDefaultValuesAsOptional = false;
 
     const convertedParametersForSignature = convertParameterEntitiesForSignature(ctx, parameterEntities);

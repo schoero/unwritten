@@ -1,9 +1,11 @@
 import { assert, expect, it } from "vitest";
 
-import { createTypeAliasEntity } from "unwritten:interpreter:ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
+import { getEntity } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -15,10 +17,10 @@ scope("Interpreter", TypeKind.StringLiteral, () => {
       export type StringLiteralType = "Hello world";
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "StringLiteralType")!;
-    const exportedTypeAlias = createTypeAliasEntity(ctx, symbol);
+    const exportedTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     it("should be able to parse string literal types", () => {
       assert(exportedTypeAlias.type.kind === TypeKind.StringLiteral);

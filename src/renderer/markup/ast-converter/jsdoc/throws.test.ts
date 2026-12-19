@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { createFunctionEntity } from "unwritten:interpreter:ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { JSDocKind } from "unwritten:interpreter/enums/jsdoc";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
 import { assert } from "unwritten:utils/general";
+import { getEntity } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -21,10 +23,10 @@ scope("MarkupRenderer", JSDocKind.Throws, () => {
       export function test(): void {}
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "test")!;
-    const exportedFunction = createFunctionEntity(ctx, symbol);
+    const exportedFunction = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Function);
 
     it("should have the correct amount of throws blocks", () => {
       expect(exportedFunction.signatures[0].throws).toHaveLength(2);

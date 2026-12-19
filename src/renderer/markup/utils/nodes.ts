@@ -3,16 +3,14 @@ import { isTitleNode } from "unwritten:renderer/markup/typeguards/renderer.js";
 
 import { ASTNodeKinds } from "../enums/nodes";
 
-import type { ID, Name } from "unwritten:interpreter:type-definitions/jsdoc";
+import type { Name } from "unwritten:interpreter:type-definitions/jsdoc";
 import type { SectionType } from "unwritten:renderer:markup/types-definitions/sections";
-import type { AnchorTarget } from "unwritten:renderer/markup/registry/registry";
+import type { AnchorTarget, AnchorTargetId } from "unwritten:renderer/markup/registry/registry";
 
 import type {
   AnchorNode,
   ASTNode,
   BoldNode,
-  ConditionalNode,
-  ConditionalOperator,
   InlineTitleNode,
   ItalicNode,
   LinkNode,
@@ -28,7 +26,7 @@ import type {
 } from "../types-definitions/nodes";
 
 
-export function createAnchorNode(name: Name, id: ID, displayName = name): AnchorNode {
+export function createAnchorNode(name: Name, id: AnchorTargetId, displayName = name): AnchorNode {
   return {
     children: [name],
     displayName,
@@ -42,18 +40,6 @@ export function createBoldNode<Children extends ASTNode[]>(...children: Children
   return {
     children,
     kind: ASTNodeKinds.Bold
-  };
-}
-
-export function createConditionalNode<TrueChildren extends ASTNode, FalseChildren extends ASTNode>(func: Function, args: unknown[], operator: ConditionalOperator, value: unknown, trueChildren: TrueChildren, falseChildren: FalseChildren): ConditionalNode<TrueChildren, FalseChildren> {
-  return {
-    args,
-    falseChildren,
-    function: func,
-    kind: ASTNodeKinds.Conditional,
-    operator,
-    trueChildren,
-    value
   };
 }
 

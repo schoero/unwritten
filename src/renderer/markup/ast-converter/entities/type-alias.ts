@@ -1,6 +1,7 @@
 import {
   convertTypeParameterEntitiesForDocumentation,
-  convertTypeParameterEntitiesForSignature
+  convertTypeParameterEntitiesForSignature,
+  getTypeParameterEntities
 } from "unwritten:renderer:markup/ast-converter/entities/index";
 import { convertDescriptionForDocumentation } from "unwritten:renderer:markup/ast-converter/shared/description";
 import { convertExamplesForDocumentation } from "unwritten:renderer:markup/ast-converter/shared/example";
@@ -64,7 +65,7 @@ export function convertTypeAliasEntityForDocumentation(ctx: MarkupRenderContext,
   const position = convertPositionForDocumentation(ctx, typeAliasEntity.position);
   const tags = convertTagsForDocumentation(ctx, typeAliasEntity);
 
-  const typeParameterEntities = convertTypeParameterEntitiesForDocumentation(ctx, typeAliasEntity.typeParameters);
+  const typeParameterEntities = convertTypeParameterEntitiesForDocumentation(ctx, getTypeParameterEntities(ctx, typeAliasEntity));
   const type = convertTypeForDocumentation(ctx, typeAliasEntity.type);
 
   const description = typeAliasEntity.description && convertDescriptionForDocumentation(ctx, typeAliasEntity.description);
@@ -109,8 +110,10 @@ function convertTypeAliasSignature(ctx: MarkupRenderContext, typeAliasEntity: Ty
     ? `${entityPrefix}: ${nameWithContext}`
     : nameWithContext;
 
-  const convertedTypeParameters = typeAliasEntity.typeParameters && typeAliasEntity.typeParameters.length > 0 &&
-    convertTypeParameterEntitiesForSignature(ctx, typeAliasEntity.typeParameters);
+  const typeParameters = getTypeParameterEntities(ctx, typeAliasEntity);
+
+  const convertedTypeParameters = typeParameters && typeParameters.length > 0 &&
+    convertTypeParameterEntitiesForSignature(ctx, typeParameters);
 
   const encapsulatedTypeParameters = convertedTypeParameters &&
     encapsulate(convertedTypeParameters, renderConfig.typeParameterEncapsulation);

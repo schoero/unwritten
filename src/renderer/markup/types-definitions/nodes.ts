@@ -10,7 +10,6 @@ export type ASTNode =
   | AnchorNode
   | ASTNode[]
   | BoldNode
-  | ConditionalNode
   | Empty
   | InlineTitleNode
   | ItalicNode
@@ -33,20 +32,6 @@ interface ASTNodeBase<T extends ASTNodeKinds> {
 
 export interface AnchorNode<Children extends ASTNode[] = ASTNode[]> extends ASTNodeBase<ASTNodeKinds.Anchor>, AnchorLink {
   children: Children;
-}
-
-export type ConditionalOperator = "!=" | "!==" | "&&" | "<" | "<=" | "==" | "===" | ">" | ">=" | "||";
-export interface ConditionalNode<
-  TrueChildren extends ASTNode | undefined = ASTNode,
-  FalseChildren extends ASTNode | undefined = ASTNode
-> {
-  args: unknown[];
-  falseChildren: FalseChildren;
-  function: Function;
-  kind: ASTNodeKinds.Conditional;
-  operator: ConditionalOperator;
-  trueChildren: TrueChildren;
-  value: any;
 }
 
 export interface ListNode<Children extends ASTNode[] = ASTNode[]> extends ASTNodeBase<ASTNodeKinds.List> {

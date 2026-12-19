@@ -4,7 +4,6 @@ import type { RenderCategories } from "../enums/renderer";
 import type {
   AnchorNode,
   ASTNode,
-  ConditionalNode,
   Empty,
   InlineTitleNode,
   LinkNode,
@@ -49,9 +48,9 @@ export type ConvertedJSDocTags = ASTNode;
 export type ConvertedTagsForDocumentation = Empty | ParagraphNode;
 export type ConvertedTagsForType = ASTNode;
 
-export type ConvertedJSDocReference = ASTNode | ConditionalNode;
+export type ConvertedJSDocReference = ASTNode;
 
-export type ConvertedJSDocType = ASTNode | ConditionalNode;
+export type ConvertedJSDocType = ASTNode;
 
 export type ConvertedJSDocSeeTag = ConvertedJSDocTags | [
   reference: ConvertedJSDocReference,
@@ -145,7 +144,6 @@ export type ConvertedNullTypeInline = ASTNode;
 export type ConvertedNeverTypeInline = ASTNode;
 export type ConvertedUnknownTypeInline = ASTNode;
 export type ConvertedAnyTypeInline = ASTNode;
-export type ConvertedCircularTypeInline = ASTNode;
 
 // Literal types
 export type ConvertedLiteralTypesInline =
@@ -169,7 +167,7 @@ export type ConvertedFunctionTypeInline = ASTNode;
 // Return type
 export type ConvertedReturnTypeForDocumentation = TitleNode<[
   ParagraphNode,
-  ConditionalNode | ConvertedTypeMultiline | Empty
+  ConvertedTypeMultiline | Empty
 ]>;
 export type ConvertedReturnTypeForType = Empty | InlineTitleNode<[
   inlineTypeAndDescription: ASTNode,
@@ -177,15 +175,15 @@ export type ConvertedReturnTypeForType = Empty | InlineTitleNode<[
 ]>;
 
 // Type reference
-export type ConvertedTypeReferenceTypeMultiline = ConditionalNode | ConvertedTypeMultiline;
-export type ConvertedTypeReferenceTypeInline = ConditionalNode | ConvertedTypeInline;
+export type ConvertedTypeReferenceTypeMultiline = ConvertedTypeMultiline;
+export type ConvertedTypeReferenceTypeInline = ConvertedTypeInline;
 
 // Type reference
 export type ConvertedUnresolvedTypeInline = ASTNode;
 
 // Indexed access type
-export type ConvertedIndexedAccessTypeInline = ConditionalNode | ConvertedTypeInline;
-export type ConvertedIndexedAccessTypeMultiline = ConditionalNode | ConvertedTypeMultiline;
+export type ConvertedIndexedAccessTypeInline = ConvertedTypeInline;
+export type ConvertedIndexedAccessTypeMultiline = ConvertedTypeMultiline;
 
 // Type parameter
 export type ConvertedTypeParameterTypeInline = ASTNode;
@@ -198,7 +196,7 @@ export type ConvertedArrayTypeInline = ASTNode;
 export type ConvertedArrayTypeMultiline = ListNode<[
   MultilineNode<[
     ConvertedTypeInline,
-    ConditionalNode | ConvertedTypeMultiline | Empty
+    ConvertedTypeMultiline | Empty
   ]>
 ]>;
 
@@ -206,7 +204,7 @@ export type ConvertedArrayTypeMultiline = ListNode<[
 export type ConvertedTupleTypeInline = ASTNode;
 export type ConvertedTupleTypeMultiline = ListNode<MultilineNode<[
   ASTNode,
-  ConditionalNode | ConvertedTypeMultiline | Empty
+  ConvertedTypeMultiline | Empty
 ]>[]>;
 
 // Union type
@@ -250,11 +248,11 @@ export type ConvertedMappedTypeInline = ASTNode;
 export type ConvertedMappedTypeMultiline = ListNode<[
   keyType: MultilineNode<[
     ASTNode[],
-    ConditionalNode | ConvertedTypeMultiline | Empty
+    ConvertedTypeMultiline | Empty
   ]>,
   valueType: MultilineNode<[
     ASTNode[],
-    ConditionalNode | ConvertedTypeMultiline | Empty
+    ConvertedTypeMultiline | Empty
   ]>
 ]>;
 
@@ -519,7 +517,7 @@ export type ConvertedPropertyEntityForType = MultilineNode<[
   remarks: ConvertedRemarksForType,
   example: ConvertedExamplesForType,
   see: ConvertedSeeTagsForType,
-  propertyType: ConditionalNode | ConvertedTypeMultiline | Empty
+  propertyType: ConvertedTypeMultiline | Empty
 ]>;
 
 // Event

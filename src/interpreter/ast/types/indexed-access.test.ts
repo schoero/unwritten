@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { interpret } from "unwritten:interpreter/ast/symbol";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
-import { isTypeAliasEntity } from "unwritten:typeguards/entities";
 import { assert } from "unwritten:utils/general";
+import { getEntity, resolveType } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -20,12 +21,10 @@ scope("Interpreter", TypeKind.IndexedAccess, () => {
       export type IndexedAccess = Interface["prop"];
     `;
 
-    const { ctx, fileSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
-    const sourceFileEntities = interpret(ctx, fileSymbols);
-    const indexedAccessTypeAlias = sourceFileEntities[0].exports.find(s => s.name === "IndexedAccess")!;
-
-    assert(isTypeAliasEntity(indexedAccessTypeAlias));
+    const symbol = exportedSymbols.find(s => s.name === "IndexedAccess")!;
+    const indexedAccessTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     const indexedAccessType = indexedAccessTypeAlias.type;
 
@@ -33,9 +32,10 @@ scope("Interpreter", TypeKind.IndexedAccess, () => {
 
     it("should have a matching object type", () => {
       assert(indexedAccessType.objectType.kind === TypeKind.TypeReference);
-      assert(indexedAccessType.objectType.type?.kind === TypeKind.Interface);
-      expect(indexedAccessType.objectType.type.properties).toHaveLength(1);
-      expect(indexedAccessType.objectType.type.properties[0].name).toBe("prop");
+      const objectType = resolveType(model, indexedAccessType.objectType);
+      assert(objectType.kind === TypeKind.Interface);
+      expect(objectType.properties).toHaveLength(1);
+      expect(getEntity(model, objectType.properties[0], EntityKind.Property).name).toBe("prop");
     });
 
     it("should have a matching index type", () => {
@@ -56,12 +56,10 @@ scope("Interpreter", TypeKind.IndexedAccess, () => {
       }["prop"];
     `;
 
-    const { ctx, fileSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
-    const sourceFileEntities = interpret(ctx, fileSymbols);
-    const indexedAccessTypeAlias = sourceFileEntities[0].exports.find(s => s.name === "IndexedAccess")!;
-
-    assert(isTypeAliasEntity(indexedAccessTypeAlias));
+    const symbol = exportedSymbols.find(s => s.name === "IndexedAccess")!;
+    const indexedAccessTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     const indexedAccessType = indexedAccessTypeAlias.type;
 
@@ -70,7 +68,7 @@ scope("Interpreter", TypeKind.IndexedAccess, () => {
     it("should have a matching object type", () => {
       assert(indexedAccessType.objectType.kind === TypeKind.TypeLiteral);
       expect(indexedAccessType.objectType.properties).toHaveLength(1);
-      expect(indexedAccessType.objectType.properties[0].name).toBe("prop");
+      expect(getEntity(model, indexedAccessType.objectType.properties[0], EntityKind.Property).name).toBe("prop");
     });
 
     it("should have a matching index type", () => {
@@ -93,12 +91,10 @@ scope("Interpreter", TypeKind.IndexedAccess, () => {
       export type IndexedAccess = Interface["prop"];
     `;
 
-    const { ctx, fileSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
-    const sourceFileEntities = interpret(ctx, fileSymbols);
-    const indexedAccessTypeAlias = sourceFileEntities[0].exports.find(s => s.name === "IndexedAccess")!;
-
-    assert(isTypeAliasEntity(indexedAccessTypeAlias));
+    const symbol = exportedSymbols.find(s => s.name === "IndexedAccess")!;
+    const indexedAccessTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     const indexedAccessType = indexedAccessTypeAlias.type;
 
@@ -106,7 +102,7 @@ scope("Interpreter", TypeKind.IndexedAccess, () => {
 
     it.todo("should return the declared type and not the resolved type", () => {
       assert(indexedAccessType.type?.kind === TypeKind.TypeReference);
-      expect(indexedAccessType.type.type?.kind).toBe(TypeKind.String);
+      expect(resolveType(model, indexedAccessType.type).kind).toBe(TypeKind.String);
     });
 
     it("does actually return the resolved type", () => {
@@ -125,12 +121,10 @@ scope("Interpreter", TypeKind.IndexedAccess, () => {
       export type IndexedAccess = Interface<string>["prop"];
     `;
 
-    const { ctx, fileSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
-    const sourceFileEntities = interpret(ctx, fileSymbols);
-    const indexedAccessTypeAlias = sourceFileEntities[0].exports.find(s => s.name === "IndexedAccess")!;
-
-    assert(isTypeAliasEntity(indexedAccessTypeAlias));
+    const symbol = exportedSymbols.find(s => s.name === "IndexedAccess")!;
+    const indexedAccessTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     const indexedAccessType = indexedAccessTypeAlias.type;
 
@@ -138,7 +132,7 @@ scope("Interpreter", TypeKind.IndexedAccess, () => {
 
     it.todo("should return the declared type and not the resolved type", () => {
       assert(indexedAccessType.type?.kind === TypeKind.TypeReference);
-      expect(indexedAccessType.type.type?.kind).toBe(TypeKind.String);
+      expect(resolveType(model, indexedAccessType.type).kind).toBe(TypeKind.String);
     });
 
     it("does actually return the resolved type", () => {
@@ -158,21 +152,20 @@ scope("Interpreter", TypeKind.IndexedAccess, () => {
       export type IndexedAccess = Interface["prop1" | "prop2"];
     `;
 
-    const { ctx, fileSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
-    const sourceFileEntities = interpret(ctx, fileSymbols);
-    const indexedAccessTypeAlias = sourceFileEntities[0].exports.find(s => s.name === "IndexedAccess")!;
-
-    assert(isTypeAliasEntity(indexedAccessTypeAlias));
+    const symbol = exportedSymbols.find(s => s.name === "IndexedAccess")!;
+    const indexedAccessTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     const indexedAccessType = indexedAccessTypeAlias.type;
 
     assert(indexedAccessType.kind === TypeKind.IndexedAccess);
 
     it("should handle union types as an index properly", () => {
-      assert(indexedAccessType.type?.kind === TypeKind.Union);
-      expect(indexedAccessType.type.types[0]?.kind).toBe(TypeKind.StringLiteral);
-      expect(indexedAccessType.type.types[1]?.kind).toBe(TypeKind.StringLiteral);
+      const unionType = resolveType(model, indexedAccessType.type!);
+      assert(unionType.kind === TypeKind.Union);
+      expect(unionType.types[0]?.kind).toBe(TypeKind.StringLiteral);
+      expect(unionType.types[1]?.kind).toBe(TypeKind.StringLiteral);
     });
 
   });
@@ -188,21 +181,46 @@ scope("Interpreter", TypeKind.IndexedAccess, () => {
       export type IndexedAccess = Interface[IndexType];
     `;
 
-    const { ctx, fileSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
-    const sourceFileEntities = interpret(ctx, fileSymbols);
-    const indexedAccessTypeAlias = sourceFileEntities[0].exports.find(s => s.name === "IndexedAccess")!;
-
-    assert(isTypeAliasEntity(indexedAccessTypeAlias));
+    const symbol = exportedSymbols.find(s => s.name === "IndexedAccess")!;
+    const indexedAccessTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     const indexedAccessType = indexedAccessTypeAlias.type;
 
     assert(indexedAccessType.kind === TypeKind.IndexedAccess);
 
     it("should should handle a type reference as an index properly", () => {
-      assert(indexedAccessType.type?.kind === TypeKind.Union);
-      expect(indexedAccessType.type.types[0]?.kind).toBe(TypeKind.StringLiteral);
-      expect(indexedAccessType.type.types[1]?.kind).toBe(TypeKind.StringLiteral);
+      const unionType = resolveType(model, indexedAccessType.type!);
+      assert(unionType.kind === TypeKind.Union);
+      expect(unionType.types[0]?.kind).toBe(TypeKind.StringLiteral);
+      expect(unionType.types[1]?.kind).toBe(TypeKind.StringLiteral);
+    });
+
+  });
+
+  describe("using an indexed access type as the body of a type alias", () => {
+
+    const testFileContent = ts`
+      interface Interface {
+        prop1: string;
+        prop2: number;
+      }
+      export type IndexedAccess = Interface[keyof Interface];
+    `;
+
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
+
+    const symbol = exportedSymbols.find(s => s.name === "IndexedAccess")!;
+    const indexedAccessTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
+
+    const indexedAccessType = indexedAccessTypeAlias.type;
+
+    assert(indexedAccessType.kind === TypeKind.IndexedAccess);
+
+    it("should not refer to the type alias it is the body of", () => {
+      expect(indexedAccessType.type?.kind).toBe(TypeKind.AnonymousTypeReference);
+      expect(resolveType(model, indexedAccessType.type!).kind).toBe(TypeKind.Union);
     });
 
   });

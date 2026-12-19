@@ -9,6 +9,8 @@ import { md } from "unwritten:utils/template";
 
 import { renderTitleNode } from "./title";
 
+import type { SymbolId } from "unwritten:interpreter:type-definitions/shared";
+
 
 scope("MarkdownRenderer", "TitleNode", () => {
 
@@ -125,7 +127,7 @@ scope("MarkdownRenderer", "TitleNode", () => {
 
   it("should not render an id", () => {
 
-    const anchor = registerAnchor(ctx, "title", 0);
+    const anchor = registerAnchor(ctx, "title", 0 as SymbolId);
     const titleNode = createTitleNode("Title", anchor, createParagraphNode("Paragraph"));
 
     expect(renderTitleNode(ctx, titleNode)).toBe(md`

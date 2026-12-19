@@ -47,7 +47,7 @@ export function renderTitleChildren(ctx: MarkdownRenderContext, titleNode: Title
   if(renderedChildren === ""){
 
     if(hasAnchor(titleNode)){
-      void unregisterAnchor(ctx, titleNode.ids);
+      void unregisterAnchor(ctx, titleNode.ids, titleNode.name);
     }
 
     return "";

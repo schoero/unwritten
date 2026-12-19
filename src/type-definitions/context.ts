@@ -1,8 +1,8 @@
-import type { TypeChecker } from "typescript";
+import type { Program, TypeChecker } from "typescript";
 import type ts from "typescript";
 
-import type { Entity } from "unwritten:interpreter:type-definitions/entities";
-import type { Type } from "unwritten:interpreter:type-definitions/types";
+import type { BuildJob, DiscoveryChain, PendingBuilds } from "unwritten:interpreter:type-definitions/build";
+import type { Model } from "unwritten:interpreter:type-definitions/model";
 import type { OS } from "unwritten:type-definitions/platform";
 
 import type { CompleteConfig } from "./config";
@@ -39,12 +39,15 @@ interface BaseInterpreterContext {
   checker: TypeChecker;
   config: CompleteConfig;
   /** @internal */
-  entityCache: Record<number, Entity>;
+  model: Model;
   /** @internal */
-  typeCache: Record<number, Type>;
-  symbolLocker?: Set<number>;
+  pending: PendingBuilds;
   /** @internal */
-  typeLocker?: Set<number>;
+  program: Program;
+  /** @internal */
+  queue: BuildJob[];
+  /** @internal */
+  chain?: DiscoveryChain;
 }
 
 export interface InterpreterBrowserContext extends BaseInterpreterContext, DefaultBrowserContext {

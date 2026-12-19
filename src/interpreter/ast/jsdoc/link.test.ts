@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { createTypeAliasEntity } from "unwritten:interpreter:ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { JSDocKind } from "unwritten:interpreter/enums/jsdoc";
 import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
 import { assert } from "unwritten:utils/general";
+import { getEntity } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -19,10 +21,10 @@ scope("Interpreter", JSDocKind.Link, () => {
       export type Test = true;
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Test")!;
-    const exportedTypeAlias = createTypeAliasEntity(ctx, symbol);
+    const exportedTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     it("should handle text before correctly", () => {
       assert(exportedTypeAlias.description?.[0].kind === JSDocKind.Text);
@@ -51,10 +53,10 @@ scope("Interpreter", JSDocKind.Link, () => {
       export type Test = true;
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Test")!;
-    const exportedTypeAlias = createTypeAliasEntity(ctx, symbol);
+    const exportedTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     it("should handle text before correctly", () => {
       assert(exportedTypeAlias.description?.[0].kind === JSDocKind.Text);
@@ -84,10 +86,10 @@ scope("Interpreter", JSDocKind.Link, () => {
       export type Test = true;
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Test")!;
-    const exportedTypeAlias = createTypeAliasEntity(ctx, symbol);
+    const exportedTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     assert(exportedTypeAlias.description);
 
@@ -99,7 +101,7 @@ scope("Interpreter", JSDocKind.Link, () => {
     it("should create a typeReference to the linked symbol", () => {
       assert(exportedTypeAlias.description?.[1].kind === JSDocKind.Link);
       assert(exportedTypeAlias.description[1].reference);
-      expect(exportedTypeAlias.description[1].reference.target?.symbolId).toEqual(exportedTypeAlias.symbolId);
+      expect(exportedTypeAlias.description[1].reference.target).toEqual(exportedTypeAlias.symbolId);
       expect(exportedTypeAlias.description[1].text).toBeUndefined();
     });
 
@@ -113,7 +115,7 @@ scope("Interpreter", JSDocKind.Link, () => {
     it("should be possible to add a custom link label", () => {
       assert(exportedTypeAlias.description?.[3].kind === JSDocKind.Link);
       assert(exportedTypeAlias.description[3].reference);
-      expect(exportedTypeAlias.description[3].reference.target?.symbolId).toEqual(exportedTypeAlias.symbolId);
+      expect(exportedTypeAlias.description[3].reference.target).toEqual(exportedTypeAlias.symbolId);
       expect(exportedTypeAlias.description[3].text).toBe("LinkToTest");
     });
 

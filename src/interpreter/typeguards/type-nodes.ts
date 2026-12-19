@@ -1,17 +1,21 @@
 import type {
   ArrayTypeNode,
   ConditionalTypeNode,
+  ConstructorTypeNode,
   Declaration,
   ExpressionWithTypeArguments,
+  FunctionTypeNode,
   IndexedAccessTypeNode,
   MappedTypeNode,
   Node,
   OptionalTypeNode,
+  ParenthesizedTypeNode,
   RestTypeNode,
   Symbol,
   TemplateLiteralTypeNode,
   TupleTypeNode,
   Type,
+  TypeLiteralNode,
   TypeNode,
   TypeQueryNode,
   TypeReferenceNode,
@@ -36,9 +40,19 @@ export function isConditionalTypeNode(ctx: InterpreterContext, typeNode: TypeNod
   return ts.isConditionalTypeNode(typeNode);
 }
 
+export function isConstructorTypeNode(ctx: InterpreterContext, typeNode: TypeNode): typeNode is ConstructorTypeNode {
+  const { ts } = ctx.dependencies;
+  return ts.isConstructorTypeNode(typeNode);
+}
+
 export function isExpressionWithTypeArguments(ctx: InterpreterContext, typeNode: TypeNode): typeNode is ExpressionWithTypeArguments {
   const { ts } = ctx.dependencies;
   return ts.isExpressionWithTypeArguments(typeNode);
+}
+
+export function isFunctionTypeNode(ctx: InterpreterContext, typeNode: TypeNode): typeNode is FunctionTypeNode {
+  const { ts } = ctx.dependencies;
+  return ts.isFunctionTypeNode(typeNode);
 }
 
 export function isIndexedAccessTypeNode(ctx: InterpreterContext, typeNode: TypeNode): typeNode is IndexedAccessTypeNode {
@@ -54,6 +68,11 @@ export function isMappedTypeNode(ctx: InterpreterContext, typeNode: TypeNode): t
 export function isOptionalTypeNode(ctx: InterpreterContext, typeNode: TypeNode): typeNode is OptionalTypeNode {
   const { ts } = ctx.dependencies;
   return ts.isOptionalTypeNode(typeNode);
+}
+
+export function isParenthesizedTypeNode(ctx: InterpreterContext, typeNode: TypeNode): typeNode is ParenthesizedTypeNode {
+  const { ts } = ctx.dependencies;
+  return ts.isParenthesizedTypeNode(typeNode);
 }
 
 export function isRestTypeNode(ctx: InterpreterContext, typeNode: TypeNode): typeNode is RestTypeNode {
@@ -74,6 +93,11 @@ export function isThisTypeNode(ctx: InterpreterContext, typeNode: TypeNode): boo
 export function isTupleTypeNode(ctx: InterpreterContext, typeNode: TypeNode): typeNode is TupleTypeNode {
   const { ts } = ctx.dependencies;
   return ts.isTupleTypeNode(typeNode);
+}
+
+export function isTypeLiteralNode(ctx: InterpreterContext, typeNode: TypeNode): typeNode is TypeLiteralNode {
+  const { ts } = ctx.dependencies;
+  return ts.isTypeLiteralNode(typeNode);
 }
 
 export function isTypeNode(ctx: InterpreterContext, typeNodeOrSymbolOrDeclarationOrType: Declaration | Symbol | Type | TypeNode): typeNodeOrSymbolOrDeclarationOrType is TypeNode {

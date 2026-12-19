@@ -1,11 +1,12 @@
 import { assert, expect, it } from "vitest";
 
-import { createInterfaceEntity, createTypeAliasEntity } from "unwritten:interpreter:ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
 import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
 import { isJSDocText } from "unwritten:typeguards/jsdoc";
+import { getEntities, getEntity, resolveType } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -18,15 +19,15 @@ scope("Interpreter", EntityKind.Interface, () => {
       export type InterfaceType = Interface;
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "InterfaceType")!;
-    const exportedTypeAlias = createTypeAliasEntity(ctx, symbol);
+    const exportedTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     it("should be able to parse an interface type", () => {
       expect(exportedTypeAlias.kind).toBe(EntityKind.TypeAlias);
       assert(exportedTypeAlias.type.kind === TypeKind.TypeReference);
-      expect(exportedTypeAlias.type.type?.kind).toBe(TypeKind.Interface);
+      expect(resolveType(model, exportedTypeAlias.type).kind).toBe(TypeKind.Interface);
     });
 
   }
@@ -40,15 +41,15 @@ scope("Interpreter", EntityKind.Interface, () => {
       export type InterfaceType = Interface;
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "InterfaceType")!;
-    const exportedTypeAlias = createTypeAliasEntity(ctx, symbol);
+    const exportedTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     assert(exportedTypeAlias.type.kind === TypeKind.TypeReference);
-    assert(exportedTypeAlias.type.type?.kind === TypeKind.Interface);
 
-    const interfaceType = exportedTypeAlias.type.type;
+    const interfaceType = resolveType(model, exportedTypeAlias.type);
+    assert(interfaceType.kind === TypeKind.Interface);
 
     it("should have a matching kind", () => {
       expect(interfaceType.kind).toBe(TypeKind.Interface);
@@ -88,15 +89,15 @@ scope("Interpreter", EntityKind.Interface, () => {
       export type InterfaceType = Interface;
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "InterfaceType")!;
-    const exportedTypeAlias = createTypeAliasEntity(ctx, symbol);
+    const exportedTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     assert(exportedTypeAlias.type.kind === TypeKind.TypeReference);
-    assert(exportedTypeAlias.type.type?.kind === TypeKind.Interface);
 
-    const interfaceType = exportedTypeAlias.type.type;
+    const interfaceType = resolveType(model, exportedTypeAlias.type);
+    assert(interfaceType.kind === TypeKind.Interface);
 
     it("should be able to handle construct signatures", () => {
       expect(interfaceType.constructSignatures).toHaveLength(1);
@@ -112,20 +113,22 @@ scope("Interpreter", EntityKind.Interface, () => {
 
     it("should be able to handle overloaded methods", () => {
       expect(interfaceType.methods).toHaveLength(1);
-      expect(interfaceType.methods[0].signatures).toHaveLength(2);
+      expect(getEntity(model, interfaceType.methods[0], EntityKind.Method).signatures).toHaveLength(2);
     });
 
     it("should differentiate between methods and function properties", () => {
-      expect(interfaceType.methods.find(m => m.name === "method")).toBeDefined();
-      expect(interfaceType.properties.find(p => p.name === "funcProp")).toBeDefined();
+      expect(getEntities(model, interfaceType.methods, EntityKind.Method).find(m => m.name === "method")).toBeDefined();
+      expect(getEntities(model, interfaceType.properties, EntityKind.Property).find(p => p.name === "funcProp")).toBeDefined();
     });
 
     it("should be able to handle getters", () => {
-      expect(interfaceType.getters).toHaveLength(1);
+      const accessors = getEntities(model, interfaceType.accessors, EntityKind.Accessor);
+      expect(accessors.filter(accessor => accessor.getter)).toHaveLength(1);
     });
 
     it("should be able to handle setters", () => {
-      expect(interfaceType.setters).toHaveLength(1);
+      const accessors = getEntities(model, interfaceType.accessors, EntityKind.Accessor);
+      expect(accessors.filter(accessor => accessor.setter)).toHaveLength(1);
     });
 
   }
@@ -142,15 +145,15 @@ scope("Interpreter", EntityKind.Interface, () => {
       export type InterfaceType = Interface;
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "InterfaceType")!;
-    const exportedTypeAlias = createTypeAliasEntity(ctx, symbol);
+    const exportedTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     assert(exportedTypeAlias.type.kind === TypeKind.TypeReference);
-    assert(exportedTypeAlias.type.type?.kind === TypeKind.Interface);
 
-    const interfaceType = exportedTypeAlias.type.type;
+    const interfaceType = resolveType(model, exportedTypeAlias.type);
+    assert(interfaceType.kind === TypeKind.Interface);
 
     it("should merge multiple interfaces with the same name", () => {
       expect(interfaceType.properties).toHaveLength(2);
@@ -174,31 +177,31 @@ scope("Interpreter", EntityKind.Interface, () => {
       export type InterfaceTypeC = InterfaceC;
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const exportedTypeAliasBSymbol = exportedSymbols.find(s => s.name === "InterfaceTypeB")!;
     const exportedTypeAliasCSymbol = exportedSymbols.find(s => s.name === "InterfaceTypeC")!;
-    const exportedTypeAliasB = createTypeAliasEntity(ctx, exportedTypeAliasBSymbol);
-    const exportedTypeAliasC = createTypeAliasEntity(ctx, exportedTypeAliasCSymbol);
+    const exportedTypeAliasB = getEntity(model, getSymbolId(ctx, exportedTypeAliasBSymbol), EntityKind.TypeAlias);
+    const exportedTypeAliasC = getEntity(model, getSymbolId(ctx, exportedTypeAliasCSymbol), EntityKind.TypeAlias);
 
     assert(exportedTypeAliasB.type.kind === TypeKind.TypeReference);
-    assert(exportedTypeAliasB.type.type?.kind === TypeKind.Interface);
     assert(exportedTypeAliasC.type.kind === TypeKind.TypeReference);
-    assert(exportedTypeAliasC.type.type?.kind === TypeKind.Interface);
 
-    const interfaceTypeB = exportedTypeAliasB.type.type;
-    const interfaceTypeC = exportedTypeAliasC.type.type;
+    const interfaceTypeB = resolveType(model, exportedTypeAliasB.type);
+    assert(interfaceTypeB.kind === TypeKind.Interface);
+    const interfaceTypeC = resolveType(model, exportedTypeAliasC.type);
+    assert(interfaceTypeC.kind === TypeKind.Interface);
 
     it("should be able to parse inheritance", () => {
 
       expect(interfaceTypeB.properties).toHaveLength(2);
-      expect(interfaceTypeB.properties[0].name).toBe("b");
-      expect(interfaceTypeB.properties[1].name).toBe("a");
+      expect(getEntity(model, interfaceTypeB.properties[0], EntityKind.Property).name).toBe("b");
+      expect(getEntity(model, interfaceTypeB.properties[1], EntityKind.Property).name).toBe("a");
 
       expect(interfaceTypeC.properties).toHaveLength(3);
-      expect(interfaceTypeC.properties[0].name).toBe("c");
-      expect(interfaceTypeC.properties[1].name).toBe("b");
-      expect(interfaceTypeC.properties[2].name).toBe("a");
+      expect(getEntity(model, interfaceTypeC.properties[0], EntityKind.Property).name).toBe("c");
+      expect(getEntity(model, interfaceTypeC.properties[1], EntityKind.Property).name).toBe("b");
+      expect(getEntity(model, interfaceTypeC.properties[2], EntityKind.Property).name).toBe("a");
 
     });
 
@@ -219,21 +222,21 @@ scope("Interpreter", EntityKind.Interface, () => {
       export type InterfaceTypeC = InterfaceC;
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const exportedTypeAliasCSymbol = exportedSymbols.find(s => s.name === "InterfaceTypeC")!;
-    const exportedTypeAliasC = createTypeAliasEntity(ctx, exportedTypeAliasCSymbol);
+    const exportedTypeAliasC = getEntity(model, getSymbolId(ctx, exportedTypeAliasCSymbol), EntityKind.TypeAlias);
 
     assert(exportedTypeAliasC.type.kind === TypeKind.TypeReference);
-    assert(exportedTypeAliasC.type.type?.kind === TypeKind.Interface);
 
-    const interfaceTypeC = exportedTypeAliasC.type.type;
+    const interfaceTypeC = resolveType(model, exportedTypeAliasC.type);
+    assert(interfaceTypeC.kind === TypeKind.Interface);
 
     it("should be able to handle multiple extended interfaces at the same time", () => {
       expect(interfaceTypeC.properties).toHaveLength(3);
-      expect(interfaceTypeC.properties[0].name).toBe("c");
-      expect(interfaceTypeC.properties[1].name).toBe("a");
-      expect(interfaceTypeC.properties[2].name).toBe("b");
+      expect(getEntity(model, interfaceTypeC.properties[0], EntityKind.Property).name).toBe("c");
+      expect(getEntity(model, interfaceTypeC.properties[1], EntityKind.Property).name).toBe("a");
+      expect(getEntity(model, interfaceTypeC.properties[2], EntityKind.Property).name).toBe("b");
     });
 
   }
@@ -246,18 +249,19 @@ scope("Interpreter", EntityKind.Interface, () => {
       }
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const exportedInterfaceSymbol = exportedSymbols.find(s => s.name === "GenericInterface")!;
-    const exportedInterface = createInterfaceEntity(ctx, exportedInterfaceSymbol);
+    const exportedInterface = getEntity(model, getSymbolId(ctx, exportedInterfaceSymbol), EntityKind.Interface);
 
     it("should support generics", () => {
       expect(exportedInterface.typeParameters).toHaveLength(1);
-      expect(exportedInterface.typeParameters![0].name).toBe("T");
+      expect(getEntity(model, exportedInterface.typeParameters![0], EntityKind.TypeParameter).name).toBe("T");
 
       expect(exportedInterface.properties).toHaveLength(1);
-      assert(exportedInterface.properties[0].type.kind === TypeKind.TypeReference);
-      expect(exportedInterface.properties[0].type.type?.kind).toBe(TypeKind.TypeParameter);
+      const property = getEntity(model, exportedInterface.properties[0], EntityKind.Property);
+      assert(property.type.kind === TypeKind.TypeReference);
+      expect(resolveType(model, property.type).kind).toBe(TypeKind.TypeParameter);
     });
 
   }
@@ -275,24 +279,26 @@ scope("Interpreter", EntityKind.Interface, () => {
       export type InterfaceType = Interface;
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "InterfaceType")!;
-    const exportedTypeAlias = createTypeAliasEntity(ctx, symbol);
+    const exportedTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     it("should be able to parse an interface type", () => {
       expect(exportedTypeAlias.kind).toBe(EntityKind.TypeAlias);
       assert(exportedTypeAlias.type.kind === TypeKind.TypeReference);
-      assert(exportedTypeAlias.type.type?.kind === TypeKind.Interface);
+      const interfaceType = resolveType(model, exportedTypeAlias.type);
+      assert(interfaceType.kind === TypeKind.Interface);
 
-      expect(exportedTypeAlias.type.type.events).toBeDefined();
-      expect(exportedTypeAlias.type.type.events).toHaveLength(1);
-      expect(exportedTypeAlias.type.type.events[0].name).toBe("event");
+      expect(interfaceType.events).toHaveLength(1);
+      const event = getEntity(model, interfaceType.events[0], EntityKind.Property);
+      expect(event.name).toBe("event");
 
-      assert(isJSDocText(exportedTypeAlias.type.type.events[0].description![0]));
-      expect(exportedTypeAlias.type.type.events[0].description![0].text).toBe("Event description");
+      const [description] = event.description!;
+      assert(isJSDocText(description));
+      expect(description.text).toBe("Event description");
 
-      expect(exportedTypeAlias.type.type.properties).toHaveLength(0);
+      expect(interfaceType.properties).toHaveLength(0);
     });
 
   }

@@ -1,10 +1,6 @@
 import { expect, it } from "vitest";
 
-import {
-  createClassEntity,
-  createInterfaceEntity,
-  createVariableEntity
-} from "unwritten:interpreter/ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
 import { EntityKind } from "unwritten:interpreter/enums/entity";
 import {
   convertPropertyEntityForDocumentation,
@@ -18,10 +14,12 @@ import {
   isSectionNode,
   isTitleNode
 } from "unwritten:renderer:markup/typeguards/renderer";
+import { BuiltInRenderers } from "unwritten:renderer/enums/renderer";
 import { compile } from "unwritten:tests:utils/compile";
 import { createRenderContext } from "unwritten:tests:utils/context";
 import { scope } from "unwritten:tests:utils/scope";
 import { assert } from "unwritten:utils/general";
+import { getEntities, getEntity, resolveType } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 import type { ObjectLiteralType } from "unwritten:interpreter:type-definitions/types";
@@ -42,12 +40,12 @@ scope("MarkupRenderer", EntityKind.Property, () => {
       }
     `;
 
-    const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Interface")!;
-    const interfaceEntity = createInterfaceEntity(compilerContext, symbol);
-    const propertyEntity = interfaceEntity.properties[0];
-    const ctx = createRenderContext();
+    const interfaceEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.Interface);
+    const propertyEntity = getEntity(model, interfaceEntity.properties[0], EntityKind.Property);
+    const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
     const convertedPropertyForSignature = convertPropertyEntityForTableOfContents(ctx, propertyEntity);
     const convertedPropertyForDocumentation = convertPropertyEntityForDocumentation(ctx, propertyEntity);
@@ -125,13 +123,13 @@ scope("MarkupRenderer", EntityKind.Property, () => {
       }
     `;
 
-    const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Class")!;
-    const classEntity = createClassEntity(compilerContext, symbol);
-    const ctx = createRenderContext();
+    const classEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.Class);
+    const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
-    const convertedPropertiesForDocumentation = classEntity.properties.map(
+    const convertedPropertiesForDocumentation = getEntities(model, classEntity.properties, EntityKind.Property).map(
       propertyEntity => convertPropertyEntityForDocumentation(ctx, propertyEntity)
     );
 
@@ -183,12 +181,12 @@ scope("MarkupRenderer", EntityKind.Property, () => {
       };
     `;
 
-    const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "obj")!;
-    const variableEntity = createVariableEntity(compilerContext, symbol);
-    const type = variableEntity.type;
-    const ctx = createRenderContext();
+    const variableEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.Variable);
+    const type = resolveType(model, variableEntity.type);
+    const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
     const convertedType = convertObjectLiteralTypeMultiline(ctx, type as ObjectLiteralType);
 

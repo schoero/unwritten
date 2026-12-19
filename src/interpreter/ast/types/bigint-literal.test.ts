@@ -1,9 +1,11 @@
 import { assert, expect, it } from "vitest";
 
-import { createTypeAliasEntity } from "unwritten:interpreter:ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
+import { getEntity } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -16,13 +18,13 @@ scope("Interpreter", TypeKind.NumberLiteral, () => {
       export type BigIntLiteralTypeNegative = -7n;
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const bigIntLiteralTypeAlias = exportedSymbols.find(s => s.name === "BigIntLiteralType")!;
-    const bigIntLIteralTypeAliasNegative = createTypeAliasEntity(ctx, bigIntLiteralTypeAlias);
+    const bigIntLIteralTypeAliasNegative = getEntity(model, getSymbolId(ctx, bigIntLiteralTypeAlias), EntityKind.TypeAlias);
 
     const bigIntLiteralSymbol = exportedSymbols.find(s => s.name === "BigIntLiteralTypeNegative")!;
-    const bigIntLiteralSymbolNegative = createTypeAliasEntity(ctx, bigIntLiteralSymbol);
+    const bigIntLiteralSymbolNegative = getEntity(model, getSymbolId(ctx, bigIntLiteralSymbol), EntityKind.TypeAlias);
 
     it("should be able to parse bigint literal types", () => {
 

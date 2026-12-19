@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 
-import { createInterfaceEntity } from "unwritten:interpreter/ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import {
   convertInterfaceEntityForDocumentation,
@@ -14,11 +15,13 @@ import {
   isSectionNode,
   isTitleNode
 } from "unwritten:renderer:markup/typeguards/renderer";
+import { BuiltInRenderers } from "unwritten:renderer/enums/renderer";
 import { renderNode } from "unwritten:renderer/index";
 import { compile } from "unwritten:tests:utils/compile";
 import { createRenderContext } from "unwritten:tests:utils/context";
 import { scope } from "unwritten:tests:utils/scope";
 import { assert } from "unwritten:utils/general";
+import { getEntity } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -39,11 +42,11 @@ scope("MarkupRenderer", TypeKind.Interface, () => {
       }
     `;
 
-    const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Interface")!;
-    const interfaceEntity = createInterfaceEntity(compilerContext, symbol);
-    const ctx = createRenderContext();
+    const interfaceEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.Interface);
+    const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
     const convertedInterfaceForTableOfContents = convertInterfaceEntityForTableOfContents(ctx, interfaceEntity);
     const convertedInterfaceForDocumentation = convertInterfaceEntityForDocumentation(ctx, interfaceEntity);
@@ -157,11 +160,11 @@ scope("MarkupRenderer", TypeKind.Interface, () => {
       }
     `;
 
-    const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Interface")!;
-    const interfaceEntity = createInterfaceEntity(compilerContext, symbol);
-    const ctx = createRenderContext();
+    const interfaceEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.Interface);
+    const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
     const convertedInterfaceForDocumentation = convertInterfaceEntityForDocumentation(ctx, interfaceEntity);
 
@@ -289,6 +292,77 @@ scope("MarkupRenderer", TypeKind.Interface, () => {
     it("should have a matching event example", () => {
       assert(isInlineTitleNode(eventExample));
       expect(renderNode(ctx, eventExample.children[0])).toContain("Event example");
+    });
+
+  }
+
+  {
+
+    const testFileContent = ts`
+      export interface Interface {
+        (a: string): void;
+        (b: string): void;
+        new (c: string): void;
+        new (d: string): void;
+        first(e: string): void;
+        first(f: string): void;
+        second(): void;
+      }
+    `;
+
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
+
+    const symbol = exportedSymbols.find(s => s.name === "Interface")!;
+    const interfaceEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.Interface);
+    const ctx = createRenderContext(BuiltInRenderers.Markdown, model);
+
+    const { title } = convertInterfaceEntityForDocumentation(ctx, interfaceEntity);
+    assert(isTitleNode(title));
+
+    const constructSignatures = title.children[7];
+    const callSignatures = title.children[8];
+    const methods = title.children[10];
+
+    const renderSignatures = (list: typeof methods) => list.children.map(signature => renderNode(ctx, signature.children[0]));
+
+    it("should distinguish construct signatures from call signatures", () => {
+      expect(renderSignatures(constructSignatures)).toStrictEqual(["new (c)", "new (d)"]);
+      expect(renderSignatures(callSignatures)).toStrictEqual(["(a)", "(b)"]);
+    });
+
+    it("should render overloads in the order of their declaration", () => {
+      expect(renderSignatures(methods)).toStrictEqual(["first(e)", "first(f)", "second()"]);
+    });
+
+  }
+
+  {
+
+    const testFileContent = ts`
+      export interface Interface {
+        new (a: string): Interface;
+        constructor(b: string): void;
+        method(c: string): void;
+      }
+    `;
+
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
+
+    const symbol = exportedSymbols.find(s => s.name === "Interface")!;
+    const interfaceEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.Interface);
+    const ctx = createRenderContext(BuiltInRenderers.Markdown, model);
+
+    const { title } = convertInterfaceEntityForDocumentation(ctx, interfaceEntity);
+    assert(isTitleNode(title));
+
+    const constructSignatures = title.children[7];
+    const methods = title.children[10];
+
+    const renderSignatures = (list: typeof methods) => list.children.map(signature => renderNode(ctx, signature.children[0]));
+
+    it("should not render a method named `constructor` as a construct signature", () => {
+      expect(renderSignatures(constructSignatures)).toStrictEqual(["new (a)"]);
+      expect(renderSignatures(methods)).toStrictEqual(["constructor(b)", "method(c)"]);
     });
 
   }

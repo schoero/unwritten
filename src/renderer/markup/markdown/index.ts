@@ -8,11 +8,10 @@ import { renderSectionNode } from "unwritten:renderer:markdown:ast/section";
 import { renderSmallNode } from "unwritten:renderer:markdown:ast/small";
 import { renderSpanNode } from "unwritten:renderer:markdown:ast/span";
 import { renderStrikethroughNode } from "unwritten:renderer:markdown:ast/strikethrough";
-import { convertToMarkupAST } from "unwritten:renderer:markup/ast-converter/index";
+import { convertSourceFiles } from "unwritten:renderer:markup/ast-converter/index";
 import {
   isAnchorNode,
   isBoldNode,
-  isConditionalNode,
   isInlineTitleNode,
   isItalicNode,
   isLinkNode,
@@ -28,30 +27,23 @@ import {
 } from "unwritten:renderer:markup/typeguards/renderer";
 import { minMax } from "unwritten:renderer:markup/utils/renderer";
 import { BuiltInRenderers } from "unwritten:renderer/enums/renderer";
-import { renderConditionalNode } from "unwritten:renderer/markup/markdown/ast/conditional";
 import { renderInlineTitleNode } from "unwritten:renderer/markup/markdown/ast/inline-title";
 import { renderMultilineNode } from "unwritten:renderer/markup/markdown/ast/multiline";
 import { renderPaddedNode } from "unwritten:renderer/markup/markdown/ast/padded";
 import { renderEmptyLine } from "unwritten:renderer/markup/markdown/utils/empty-line";
 import { escapeMarkdown } from "unwritten:renderer/markup/markdown/utils/escape";
-import {
-  createCurrentSourceFile,
-  registerAnonymousAnchor,
-  setCurrentSourceFile
-} from "unwritten:renderer/markup/registry/registry";
-import { getDestinationFilePath } from "unwritten:renderer/markup/utils/file";
+import { setCurrentSourceFile } from "unwritten:renderer/markup/registry/registry";
+import { initializeMarkupContext } from "unwritten:renderer/markup/utils/context";
 import { createSectionNode, createTitleNode } from "unwritten:renderer/markup/utils/nodes";
-import { capitalize } from "unwritten:renderer/markup/utils/translations";
 import { getRenderConfig } from "unwritten:renderer/utils/config.js";
 import { renderWithIndentation } from "unwritten:renderer/utils/indentation";
 import { renderNewLine } from "unwritten:renderer/utils/new-line";
 
 import { renderTitleNode } from "./ast/title";
 
-import type { SourceFileEntity } from "unwritten:interpreter:type-definitions/entities";
+import type { Model } from "unwritten:interpreter:type-definitions/model";
 import type { MarkdownRenderContext, MarkdownRenderer } from "unwritten:renderer:markup/types-definitions/markup";
 import type { ASTNode } from "unwritten:renderer:markup/types-definitions/nodes";
-import type { AnchorTarget } from "unwritten:renderer/markup/registry/registry";
 import type { RenderContext } from "unwritten:type-definitions/context";
 import type { RenderOutput } from "unwritten:type-definitions/renderer";
 
@@ -77,10 +69,9 @@ const markdownRenderer: MarkdownRenderer = {
   fileExtension: ".md",
   name: BuiltInRenderers.Markdown,
 
-  initializeContext: (ctx: MarkdownRenderContext) => {
+  initializeContext: (ctx: MarkdownRenderContext, model: Model) => {
 
-    ctx.links = [];
-    ctx.memberContext = [];
+    initializeMarkupContext(ctx, model);
 
     // Attach getters and setters to context
     if(Object.hasOwn(ctx, "nesting")){
@@ -111,52 +102,31 @@ const markdownRenderer: MarkdownRenderer = {
 
   },
 
-  render: (ctx: RenderContext, sourceFileEntities: SourceFileEntity[]) => withVerifiedMarkdownRenderContext(ctx, ctx => {
-
-    const { getFileName } = ctx.dependencies.path;
+  render: (ctx: RenderContext, model: Model) => withVerifiedMarkdownRenderContext(ctx, ctx => {
 
     const renderConfig = getRenderConfig(ctx);
 
     const renderedNewLine = renderNewLine(ctx);
     const renderedEmptyLine = renderEmptyLine(ctx);
 
-    markdownRenderer.initializeContext(ctx);
+    markdownRenderer.initializeContext(ctx, model);
 
-    return sourceFileEntities.reduce<(SourceFileEntity & { documentation: ASTNode[]; tableOfContents: ASTNode; title: string; titleAnchor: AnchorTarget; })[]>((convertedSourceFileEntities, sourceFileEntity) => {
-
-      const destination = getDestinationFilePath(ctx, sourceFileEntities, sourceFileEntity);
-
-      void createCurrentSourceFile(ctx, sourceFileEntity, destination);
-      void setCurrentSourceFile(ctx, sourceFileEntity);
-
-      const title = capitalize(getFileName(sourceFileEntity.name, false));
-      const titleAnchor = registerAnonymousAnchor(ctx, title);
-
-      convertedSourceFileEntities.push({
-        title,
-        titleAnchor,
-        ...sourceFileEntity,
-        ...convertToMarkupAST(ctx, sourceFileEntity.exports)
-      });
-
-      return convertedSourceFileEntities;
-
-    }, [])
-      .reduce<RenderOutput>((files, convertedSourceFileEntity) => {
+    return convertSourceFiles(ctx)
+      .reduce<RenderOutput>((files, convertedSourceFile) => {
 
         // reset context
         ctx.nesting = 1;
         ctx.indentation = 0;
 
-        setCurrentSourceFile(ctx, convertedSourceFileEntity);
+        setCurrentSourceFile(ctx, convertedSourceFile.sourceFile);
 
         const tableOfContents = renderConfig.renderTableOfContents &&
-          createSectionNode("table-of-contents", convertedSourceFileEntity.tableOfContents);
-        const documentation = createSectionNode("documentation", ...convertedSourceFileEntity.documentation);
+          createSectionNode("table-of-contents", convertedSourceFile.tableOfContents);
+        const documentation = createSectionNode("documentation", ...convertedSourceFile.documentation);
 
         const ast = createTitleNode(
-          convertedSourceFileEntity.title,
-          convertedSourceFileEntity.titleAnchor,
+          convertedSourceFile.title,
+          convertedSourceFile.titleAnchor,
           tableOfContents,
           documentation
         );
@@ -206,8 +176,6 @@ export function renderNode(ctx: MarkdownRenderContext, node: ASTNode): string {
     return renderSpanNode(ctx, node);
   } else if(isSectionNode(node)){
     return renderSectionNode(ctx, node);
-  } else if(isConditionalNode(node)){
-    return renderConditionalNode(ctx, node);
   } else if(isMultilineNode(node)){
     return renderMultilineNode(ctx, node);
   } else if(isInlineTitleNode(node)){

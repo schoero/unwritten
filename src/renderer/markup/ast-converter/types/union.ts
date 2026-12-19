@@ -20,7 +20,7 @@ export function convertUnionTypeInline(ctx: MarkupRenderContext, unionType: Unio
   const translate = getTranslator(ctx);
   const renderConfig = getRenderConfig(ctx);
 
-  if(!isMultilineUnionType(unionType)){
+  if(!isMultilineUnionType(ctx, unionType)){
 
     return unionType.types.reduce<ASTNode[]>((astNodes, type, index) => {
       const { inlineType, multilineType } = convertType(ctx, type);

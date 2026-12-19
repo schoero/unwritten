@@ -1,6 +1,5 @@
 import { getTypeId } from "unwritten:interpreter:ast/shared/id";
 import { TypeKind } from "unwritten:interpreter/enums/type";
-import { withCachedType, withLockedType } from "unwritten:interpreter/utils/ts.js";
 
 import { getTypeByType } from "../type";
 
@@ -10,7 +9,7 @@ import type { IntersectionType } from "unwritten:interpreter:type-definitions/ty
 import type { InterpreterContext } from "unwritten:type-definitions/context";
 
 
-export const createIntersectionType = (ctx: InterpreterContext, type: TSIntersectionType): IntersectionType => withCachedType(ctx, type, () => withLockedType(ctx, type, () => {
+export function createIntersectionType(ctx: InterpreterContext, type: TSIntersectionType): IntersectionType {
 
   const typeId = getTypeId(ctx, type);
   const types = type.types.map(type => getTypeByType(ctx, type));
@@ -22,4 +21,4 @@ export const createIntersectionType = (ctx: InterpreterContext, type: TSIntersec
     types
   };
 
-}));
+}

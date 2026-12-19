@@ -1,6 +1,7 @@
 import { config, defineConfig } from "@schoero/configs/vite";
-import dts from "vite-plugin-dts";
 import noBundlePlugin from "vite-plugin-no-bundle";
+
+import { declarations } from "./vite.config.declarations";
 
 import type { RuntimeConfig } from "vitest";
 
@@ -10,7 +11,7 @@ export default defineConfig(<RuntimeConfig>{
   build: {
     emptyOutDir: true,
     lib: {
-      entry: ["/src/api/browser.entry.ts"],
+      entry: ["src/api/browser.entry.ts"],
       formats: ["es"]
     },
     minify: false,
@@ -28,11 +29,6 @@ export default defineConfig(<RuntimeConfig>{
   plugins: [
     ...config.plugins ?? [],
     noBundlePlugin(),
-    dts({
-      entryRoot: "./src",
-      exclude: ["src/**/*.test.ts", "test/**"],
-      pathsToAliases: true,
-      strictOutput: true
-    })
+    declarations()
   ]
 });

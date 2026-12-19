@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { createTypeAliasEntity } from "unwritten:interpreter:ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { JSDocKind } from "unwritten:interpreter/enums/jsdoc";
+import { BuiltInRenderers } from "unwritten:renderer/enums/renderer";
 import { convertJSDocLink } from "unwritten:renderer/markup/ast-converter/jsdoc/index";
-import { isAnchorNode, isConditionalNode, isLinkNode } from "unwritten:renderer/markup/typeguards/renderer";
+import { isAnchorNode, isLinkNode } from "unwritten:renderer/markup/typeguards/renderer";
 import { compile } from "unwritten:tests:utils/compile";
 import { createRenderContext } from "unwritten:tests:utils/context";
 import { scope } from "unwritten:tests:utils/scope";
 import { assert } from "unwritten:utils/general";
+import { getEntity } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -22,12 +25,12 @@ scope("MarkupRenderer", JSDocKind.Link, () => {
       export type Test = true;
     `;
 
-    const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Test")!;
-    const exportedTypeAlias = createTypeAliasEntity(compilerContext, symbol);
+    const exportedTypeAlias = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.TypeAlias);
 
-    const ctx = createRenderContext();
+    const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
     it("should render links to urls correctly", () => {
       assert(exportedTypeAlias.description?.[1].kind === JSDocKind.Link);
@@ -49,12 +52,12 @@ scope("MarkupRenderer", JSDocKind.Link, () => {
       export type Test = true;
     `;
 
-    const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Test")!;
-    const exportedTypeAlias = createTypeAliasEntity(compilerContext, symbol);
+    const exportedTypeAlias = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.TypeAlias);
 
-    const ctx = createRenderContext();
+    const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
     it("should render links to urls with a label correctly", () => {
       assert(exportedTypeAlias.description?.[1].kind === JSDocKind.Link);
@@ -77,35 +80,29 @@ scope("MarkupRenderer", JSDocKind.Link, () => {
       export type Test = true;
     `;
 
-    const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Test")!;
-    const exportedTypeAlias = createTypeAliasEntity(compilerContext, symbol);
+    const exportedTypeAlias = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.TypeAlias);
 
     assert(exportedTypeAlias.description);
 
-    const ctx = createRenderContext();
+    const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
     it("should render links to symbols correctly", () => {
       assert(exportedTypeAlias.description?.[1].kind === JSDocKind.Link);
       const convertedLink = convertJSDocLink(ctx, exportedTypeAlias.description[1]);
-      assert(isConditionalNode(convertedLink));
-      assert(isAnchorNode(convertedLink.trueChildren));
-      expect(convertedLink.trueChildren.name).toBe("Test");
-      expect(convertedLink.trueChildren.displayName).toBe("Test");
-      expect(convertedLink.trueChildren.children).toHaveLength(1);
-      expect(convertedLink.trueChildren.children[0]).toBe("Test");
+      assert(isAnchorNode(convertedLink));
+      expect(convertedLink.id).toBe(exportedTypeAlias.symbolId);
+      expect(convertedLink.displayName).toBe("Test");
     });
 
     it("should render named links to symbols correctly", () => {
       assert(exportedTypeAlias.description?.[3].kind === JSDocKind.Link);
       const convertedLink = convertJSDocLink(ctx, exportedTypeAlias.description[3]);
-      assert(isConditionalNode(convertedLink));
-      assert(isAnchorNode(convertedLink.trueChildren));
-      expect(convertedLink.trueChildren.name).toBe("Test");
-      expect(convertedLink.trueChildren.displayName).toBe("LinkToTest");
-      expect(convertedLink.trueChildren.children).toHaveLength(1);
-      expect(convertedLink.trueChildren.children[0]).toBe("Test");
+      assert(isAnchorNode(convertedLink));
+      expect(convertedLink.id).toBe(exportedTypeAlias.symbolId);
+      expect(convertedLink.displayName).toBe("LinkToTest");
     });
 
   });

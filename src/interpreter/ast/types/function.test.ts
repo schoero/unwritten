@@ -1,10 +1,11 @@
 import { assert, expect, it } from "vitest";
 
-import { createTypeAliasEntity } from "unwritten:interpreter:ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
 import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
+import { getEntity } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 import type { FunctionType } from "unwritten:interpreter:type-definitions/types";
@@ -18,10 +19,10 @@ scope("Interpreter", EntityKind.Function, () => {
       export type FunctionType = () => boolean;
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "FunctionType")!;
-    const exportedTypeAlias = createTypeAliasEntity(ctx, symbol);
+    const exportedTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     it("should be able to parse a function type", () => {
       expect(exportedTypeAlias.kind).toBe(EntityKind.TypeAlias);
@@ -36,10 +37,10 @@ scope("Interpreter", EntityKind.Function, () => {
       export type FunctionType = () => boolean;
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "FunctionType")!;
-    const exportedTypeAlias = createTypeAliasEntity(ctx, symbol);
+    const exportedTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     it("should have a matching kind", () => {
       expect(exportedTypeAlias.kind).toBe(EntityKind.TypeAlias);
@@ -68,14 +69,14 @@ scope("Interpreter", EntityKind.Function, () => {
       };
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const objectType1Symbol = exportedSymbols.find(s => s.name === "ObjectType1")!;
-    const exportedTypeAlias1 = createTypeAliasEntity(ctx, objectType1Symbol);
+    const exportedTypeAlias1 = getEntity(model, getSymbolId(ctx, objectType1Symbol), EntityKind.TypeAlias);
     const objectType2Symbol = exportedSymbols.find(s => s.name === "ObjectType2")!;
-    const exportedTypeAlias2 = createTypeAliasEntity(ctx, objectType2Symbol);
+    const exportedTypeAlias2 = getEntity(model, getSymbolId(ctx, objectType2Symbol), EntityKind.TypeAlias);
     const objectType3Symbol = exportedSymbols.find(s => s.name === "ObjectType3")!;
-    const exportedTypeAlias3 = createTypeAliasEntity(ctx, objectType3Symbol);
+    const exportedTypeAlias3 = getEntity(model, getSymbolId(ctx, objectType3Symbol), EntityKind.TypeAlias);
 
     it("should parse object types with only call signatures as functions", () => {
       expect(exportedTypeAlias1.kind).toBe(EntityKind.TypeAlias);

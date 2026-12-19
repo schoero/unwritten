@@ -1,7 +1,6 @@
 import { getTypeId } from "unwritten:interpreter:ast/shared/id";
 import { isVoidType } from "unwritten:interpreter:typeguards/types";
 import { TypeKind } from "unwritten:interpreter/enums/type";
-import { withCachedType } from "unwritten:interpreter/utils/ts";
 import { assert } from "unwritten:utils:general";
 
 import type { Type } from "typescript";
@@ -10,7 +9,7 @@ import type { VoidType } from "unwritten:interpreter:type-definitions/types";
 import type { InterpreterContext } from "unwritten:type-definitions/context";
 
 
-export const createVoidType = (ctx: InterpreterContext, type: Type): VoidType => withCachedType(ctx, type, () => {
+export function createVoidType(ctx: InterpreterContext, type: Type): VoidType {
 
   assert(isVoidType(ctx, type), "type is not a void type");
 
@@ -24,4 +23,4 @@ export const createVoidType = (ctx: InterpreterContext, type: Type): VoidType =>
     typeId
   };
 
-});
+}

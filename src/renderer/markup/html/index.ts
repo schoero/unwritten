@@ -8,11 +8,10 @@ import { renderSectionNode } from "unwritten:renderer:html:ast/section";
 import { renderSmallNode } from "unwritten:renderer:html:ast/small";
 import { renderSpanNode } from "unwritten:renderer:html:ast/span";
 import { renderStrikethroughNode } from "unwritten:renderer:html:ast/strikethrough";
-import { convertToMarkupAST } from "unwritten:renderer:markup/ast-converter/index";
+import { convertSourceFiles } from "unwritten:renderer:markup/ast-converter/index";
 import {
   isAnchorNode,
   isBoldNode,
-  isConditionalNode,
   isInlineTitleNode,
   isItalicNode,
   isLinkNode,
@@ -28,27 +27,20 @@ import {
 } from "unwritten:renderer:markup/typeguards/renderer";
 import { minMax } from "unwritten:renderer:markup/utils/renderer";
 import { BuiltInRenderers } from "unwritten:renderer/enums/renderer";
-import { renderConditionalNode } from "unwritten:renderer/markup/html/ast/conditional";
 import { renderInlineTitleNode } from "unwritten:renderer/markup/html/ast/inline-title";
 import { renderMultilineNode } from "unwritten:renderer/markup/html/ast/multiline";
 import { renderPaddedNode } from "unwritten:renderer/markup/html/ast/padded";
-import {
-  createCurrentSourceFile,
-  registerAnonymousAnchor,
-  setCurrentSourceFile
-} from "unwritten:renderer/markup/registry/registry";
-import { getDestinationFilePath } from "unwritten:renderer/markup/utils/file";
+import { setCurrentSourceFile } from "unwritten:renderer/markup/registry/registry";
+import { initializeMarkupContext } from "unwritten:renderer/markup/utils/context";
 import { createSectionNode, createTitleNode } from "unwritten:renderer/markup/utils/nodes";
-import { capitalize } from "unwritten:renderer/markup/utils/translations";
 import { getRenderConfig } from "unwritten:renderer/utils/config.js";
 import { renderNewLine } from "unwritten:renderer/utils/new-line";
 
 import { renderTitleNode } from "./ast/title";
 
-import type { SourceFileEntity } from "unwritten:interpreter:type-definitions/entities";
+import type { Model } from "unwritten:interpreter:type-definitions/model";
 import type { HTMLRenderContext, HTMLRenderer } from "unwritten:renderer:markup/types-definitions/markup";
 import type { ASTNode } from "unwritten:renderer:markup/types-definitions/nodes";
-import type { AnchorTarget } from "unwritten:renderer/markup/registry/registry";
 import type { RenderContext } from "unwritten:type-definitions/context";
 import type { RenderOutput } from "unwritten:type-definitions/renderer";
 
@@ -74,10 +66,9 @@ const htmlRenderer: HTMLRenderer = {
   fileExtension: ".html",
   name: BuiltInRenderers.HTML,
 
-  initializeContext: (ctx: HTMLRenderContext) => {
+  initializeContext: (ctx: HTMLRenderContext, model: Model) => {
 
-    ctx.links = [];
-    ctx.memberContext = [];
+    initializeMarkupContext(ctx, model);
 
     // Attach getters and setters to context
     if(Object.hasOwn(ctx, "nesting")){
@@ -108,49 +99,28 @@ const htmlRenderer: HTMLRenderer = {
 
   },
 
-  render: (ctx: RenderContext, sourceFileEntities: SourceFileEntity[]) => withVerifiedHTMLRenderContext(ctx, ctx => {
+  render: (ctx: RenderContext, model: Model) => withVerifiedHTMLRenderContext(ctx, ctx => {
 
-    const { getFileName } = ctx.dependencies.path;
-
-    htmlRenderer.initializeContext(ctx);
+    htmlRenderer.initializeContext(ctx, model);
 
     const renderConfig = getRenderConfig(ctx);
 
-    return sourceFileEntities.reduce<(SourceFileEntity & { documentation: ASTNode[]; tableOfContents: ASTNode; title: string; titleAnchor: AnchorTarget; })[]>((convertedSourceFileEntities, sourceFileEntity) => {
-
-      const destination = getDestinationFilePath(ctx, sourceFileEntities, sourceFileEntity);
-
-      void createCurrentSourceFile(ctx, sourceFileEntity, destination);
-      void setCurrentSourceFile(ctx, sourceFileEntity);
-
-      const title = capitalize(getFileName(sourceFileEntity.name, false));
-      const titleAnchor = registerAnonymousAnchor(ctx, title);
-
-      convertedSourceFileEntities.push({
-        title,
-        titleAnchor,
-        ...sourceFileEntity,
-        ...convertToMarkupAST(ctx, sourceFileEntity.exports)
-      });
-
-      return convertedSourceFileEntities;
-
-    }, [])
-      .reduce<RenderOutput>((files, convertedSourceFileEntity) => {
+    return convertSourceFiles(ctx)
+      .reduce<RenderOutput>((files, convertedSourceFile) => {
 
         // reset context
         ctx.nesting = 1;
         ctx.indentation = 0;
 
-        setCurrentSourceFile(ctx, convertedSourceFileEntity);
+        setCurrentSourceFile(ctx, convertedSourceFile.sourceFile);
 
         const tableOfContents = renderConfig.renderTableOfContents &&
-          createSectionNode("table-of-contents", convertedSourceFileEntity.tableOfContents);
-        const documentation = createSectionNode("documentation", ...convertedSourceFileEntity.documentation);
+          createSectionNode("table-of-contents", convertedSourceFile.tableOfContents);
+        const documentation = createSectionNode("documentation", ...convertedSourceFile.documentation);
 
         const ast = createTitleNode(
-          convertedSourceFileEntity.title,
-          convertedSourceFileEntity.titleAnchor,
+          convertedSourceFile.title,
+          convertedSourceFile.titleAnchor,
           tableOfContents,
           documentation
         );
@@ -192,8 +162,6 @@ export function renderNode(ctx: HTMLRenderContext, node: ASTNode): string {
     return renderSpanNode(ctx, node);
   } else if(isSectionNode(node)){
     return renderSectionNode(ctx, node);
-  } else if(isConditionalNode(node)){
-    return renderConditionalNode(ctx, node);
   } else if(isMultilineNode(node)){
     return renderMultilineNode(ctx, node);
   } else if(isInlineTitleNode(node)){

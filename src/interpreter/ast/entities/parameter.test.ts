@@ -1,12 +1,13 @@
 import { expect, it } from "vitest";
 
-import { createFunctionEntity } from "unwritten:interpreter:ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
 import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
 import { isJSDocText } from "unwritten:typeguards/jsdoc";
 import { assert } from "unwritten:utils/general";
+import { getEntity } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -18,10 +19,10 @@ scope("Interpreter", EntityKind.Parameter, () => {
       export function functionSymbol(param: string): void {}
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "functionSymbol")!;
-    const exportedFunction = createFunctionEntity(ctx, symbol);
+    const exportedFunction = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Function);
 
     it("should be able to parse a parameter", () => {
       expect(exportedFunction.kind).toBe(EntityKind.Function);
@@ -40,11 +41,11 @@ scope("Interpreter", EntityKind.Parameter, () => {
       export function functionSymbol(param: string): void {}
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "functionSymbol")!;
-    const exportedFunction = createFunctionEntity(ctx, symbol);
-    const parameter = exportedFunction.signatures[0].parameters![0];
+    const exportedFunction = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Function);
+    const parameter = getEntity(model, exportedFunction.signatures[0].parameters![0], EntityKind.Parameter);
 
     it("should have a matching kind", () => {
       expect(parameter.kind).toBe(EntityKind.Parameter);
@@ -80,11 +81,11 @@ scope("Interpreter", EntityKind.Parameter, () => {
       export function functionSymbol(param?: string): void {}
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "functionSymbol")!;
-    const exportedFunction = createFunctionEntity(ctx, symbol);
-    const parameter = exportedFunction.signatures[0].parameters![0];
+    const exportedFunction = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Function);
+    const parameter = getEntity(model, exportedFunction.signatures[0].parameters![0], EntityKind.Parameter);
 
     it("should be able to handle optional types", () => {
       expect(parameter.type.kind).toBe(TypeKind.String);
@@ -99,11 +100,11 @@ scope("Interpreter", EntityKind.Parameter, () => {
       export function functionSymbol(param: string = "test"): void {}
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "functionSymbol")!;
-    const exportedFunction = createFunctionEntity(ctx, symbol);
-    const parameter = exportedFunction.signatures[0].parameters![0];
+    const exportedFunction = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Function);
+    const parameter = getEntity(model, exportedFunction.signatures[0].parameters![0], EntityKind.Parameter);
 
     it("should be able to handle initialized types", () => {
       expect(parameter.type.kind).toBe(TypeKind.String);
@@ -119,11 +120,11 @@ scope("Interpreter", EntityKind.Parameter, () => {
       export function functionSymbol(...param: string[]): void {}
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "functionSymbol")!;
-    const exportedFunction = createFunctionEntity(ctx, symbol);
-    const parameter = exportedFunction.signatures[0].parameters![0];
+    const exportedFunction = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Function);
+    const parameter = getEntity(model, exportedFunction.signatures[0].parameters![0], EntityKind.Parameter);
 
     it("should be able to handle rest types", () => {
       expect(parameter.rest).toBe(true);

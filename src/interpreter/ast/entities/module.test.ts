@@ -1,11 +1,12 @@
 import { expect, it } from "vitest";
 
-import { createModuleEntity } from "unwritten:interpreter:ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
 import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
 import { isJSDocText } from "unwritten:typeguards/jsdoc";
 import { assert } from "unwritten:utils/general";
+import { getEntity } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -23,10 +24,10 @@ scope("Interpreter", EntityKind.Module, () => {
     }
   `;
 
-  const { ctx, exportedSymbols } = compile(testFileContent);
+  const { ctx, exportedSymbols, model } = compile(testFileContent);
 
   const symbol = exportedSymbols.find(s => s.name === "TestModule")!;
-  const exportedModule = createModuleEntity(ctx, symbol);
+  const exportedModule = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Module);
 
   it("should export a module", () => {
     expect(exportedModule.name).toBe("TestModule");

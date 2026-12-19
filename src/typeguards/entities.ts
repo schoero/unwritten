@@ -1,11 +1,12 @@
 import { EntityKind } from "unwritten:interpreter/enums/entity";
 
 import type {
-  CircularEntity,
+  AccessorEntity,
   ClassEntity,
   ConstructorEntity,
   Entity,
   EnumEntity,
+  EnumMemberEntity,
   ExplicitSignatureEntity,
   ExportableEntity,
   ExportAssignmentEntity,
@@ -21,15 +22,19 @@ import type {
   PropertyEntity,
   SetterEntity,
   SignatureEntity,
+  SourceFileEntity,
   TypeAliasEntity,
   TypeParameterEntity,
-  UnresolvedEntity,
   VariableEntity
 } from "unwritten:interpreter:type-definitions/entities";
 
 
-export function isCircularEntity(entity: Entity): entity is CircularEntity {
-  return entity.kind === EntityKind.Circular;
+export function isAccessorEntity(entity: Entity): entity is AccessorEntity {
+  return entity.kind === EntityKind.Accessor;
+}
+
+export function isClassConstructorSignatureEntity(entity: Entity): boolean {
+  return entity.kind === EntityKind.ConstructSignature && entity.name === "constructor";
 }
 
 export function isClassEntity(entity: Entity): entity is ClassEntity {
@@ -42,6 +47,10 @@ export function isConstructorEntity(entity: Entity): entity is ConstructorEntity
 
 export function isEnumEntity(entity: Entity): entity is EnumEntity {
   return entity.kind === EntityKind.Enum;
+}
+
+export function isEnumMemberEntity(entity: Entity): entity is EnumMemberEntity {
+  return entity.kind === EntityKind.EnumMember;
 }
 
 export function isExplicitSignatureEntity(entity: Entity): entity is ExplicitSignatureEntity {
@@ -57,6 +66,7 @@ export function isExportableEntity(entity: Entity): entity is ExportableEntity {
     isEnumEntity(entity) ||
     isFunctionEntity(entity) ||
     isInterfaceEntity(entity) ||
+    isModuleEntity(entity) ||
     isNamespaceEntity(entity) ||
     isTypeAliasEntity(entity) ||
     isVariableEntity(entity) ||
@@ -88,8 +98,7 @@ export function isLinkableEntity(entity: Entity): entity is LinkableEntity {
     isPropertyEntity(entity) ||
     isSignatureEntity(entity) ||
     isTypeParameterEntity(entity) ||
-    isParameterEntity(entity) ||
-    isCircularEntity(entity);
+    isParameterEntity(entity);
 }
 
 export function isMethodEntity(entity: Entity): entity is MethodEntity {
@@ -125,16 +134,16 @@ export function isSignatureEntity(entity: Entity): entity is SignatureEntity {
     entity.kind === EntityKind.SetterSignature;
 }
 
+export function isSourceFileEntity(entity: Entity): entity is SourceFileEntity {
+  return entity.kind === EntityKind.SourceFile;
+}
+
 export function isTypeAliasEntity(entity: Entity): entity is TypeAliasEntity {
   return entity.kind === EntityKind.TypeAlias;
 }
 
 export function isTypeParameterEntity(entity: Entity): entity is TypeParameterEntity {
   return entity.kind === EntityKind.TypeParameter;
-}
-
-export function isUnresolvedEntity(entity: Entity): entity is UnresolvedEntity {
-  return entity.kind === EntityKind.Unresolved;
 }
 
 export function isVariableEntity(entity: Entity): entity is VariableEntity {

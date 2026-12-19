@@ -1,14 +1,11 @@
 import { assert, describe, expect, it } from "vitest";
 
-import {
-  createInterfaceEntity,
-  createTypeAliasEntity,
-  createVariableEntity
-} from "unwritten:interpreter:ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
 import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
+import { getEntities, getEntity, resolveType } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -21,10 +18,10 @@ scope("Interpreter", TypeKind.Array, () => {
       export type ArrayType = string[];
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "ArrayType")!;
-    const exportedTypeAlias = createTypeAliasEntity(ctx, symbol);
+    const exportedTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     it("should be able to parse an array type declared using the native syntax", () => {
       expect(exportedTypeAlias.kind).toBe(EntityKind.TypeAlias);
@@ -39,10 +36,10 @@ scope("Interpreter", TypeKind.Array, () => {
       export type ArrayType = Array<string>;
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "ArrayType")!;
-    const exportedTypeAlias = createTypeAliasEntity(ctx, symbol);
+    const exportedTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     it("should create a type reference for the generic syntax", () => {
       assert(exportedTypeAlias.type.kind === TypeKind.TypeReference);
@@ -58,14 +55,14 @@ scope("Interpreter", TypeKind.Array, () => {
       export const array = ["a", "b"];
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "array")!;
-    const exportedVariable = createVariableEntity(ctx, symbol);
+    const exportedVariable = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Variable);
 
     it("should be able to parse an array type that was created using the square bracket notation", () => {
       expect(exportedVariable.kind).toBe(EntityKind.Variable);
-      expect(exportedVariable.type.kind).toBe(TypeKind.Array);
+      expect(resolveType(model, exportedVariable.type).kind).toBe(TypeKind.Array);
     });
 
   }
@@ -76,14 +73,14 @@ scope("Interpreter", TypeKind.Array, () => {
       export const array = new Array("a", "b")
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "array")!;
-    const exportedVariable = createVariableEntity(ctx, symbol);
+    const exportedVariable = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Variable);
 
     it("should be able to parse an array type that was created using the Array constructor", () => {
       expect(exportedVariable.kind).toBe(EntityKind.Variable);
-      expect(exportedVariable.type.kind).toBe(TypeKind.Array);
+      expect(resolveType(model, exportedVariable.type).kind).toBe(TypeKind.Array);
     });
 
   }
@@ -98,24 +95,25 @@ scope("Interpreter", TypeKind.Array, () => {
       }
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Test")!;
-    const exportedVariable = createInterfaceEntity(ctx, symbol);
+    const exportedVariable = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Interface);
 
-    const native = exportedVariable.properties.find(property => property.name === "native")!.type;
-    const generic = exportedVariable.properties.find(property => property.name === "generic")!.type;
+    const properties = getEntities(model, exportedVariable.properties, EntityKind.Property);
+    const native = properties.find(property => property.name === "native")!.type;
+    const generic = properties.find(property => property.name === "generic")!.type;
 
     it("should resolve instantiated types in native arrays", () => {
       assert(native.kind === TypeKind.Array);
       assert(native.type.kind === TypeKind.TypeReference);
-      expect(native.type.type?.kind).toBe(TypeKind.StringLiteral);
+      expect(resolveType(model, native.type).kind).toBe(TypeKind.StringLiteral);
     });
 
     it("should resolve instantiated types in generic arrays", () => {
       assert(generic.kind === TypeKind.TypeReference);
       assert(generic.typeArguments?.[0]?.kind === TypeKind.TypeReference);
-      expect(generic.typeArguments[0]?.type?.kind).toBe(TypeKind.StringLiteral);
+      expect(resolveType(model, generic.typeArguments[0]).kind).toBe(TypeKind.StringLiteral);
     });
 
   });

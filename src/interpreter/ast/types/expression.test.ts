@@ -1,9 +1,11 @@
 import { assert, expect, it } from "vitest";
 
-import { createClassEntity, createInterfaceEntity } from "unwritten:interpreter:ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
+import { getEntity, resolveType } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -18,10 +20,10 @@ scope("Interpreter", TypeKind.Expression, () => {
       }
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Class")!;
-    const exportedClass = createClassEntity(ctx, symbol);
+    const exportedClass = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Class);
 
     it("should be able to parse expressions", () => {
       expect(exportedClass.heritage).toBeDefined();
@@ -39,10 +41,10 @@ scope("Interpreter", TypeKind.Expression, () => {
       export class Class extends Base<"test"> { }
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Class")!;
-    const exportedClass = createClassEntity(ctx, symbol);
+    const exportedClass = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Class);
 
     it("should support type arguments in class heritage clauses", () => {
       expect(exportedClass.heritage).toBeDefined();
@@ -52,12 +54,12 @@ scope("Interpreter", TypeKind.Expression, () => {
     });
 
     it("should resolve properties based on a type argument of a class heritage clause", () => {
+      const instanceType = resolveType(model, exportedClass.heritage!.instanceType);
       expect(exportedClass.heritage).toBeDefined();
-      assert(exportedClass.heritage!.instanceType.kind === TypeKind.Object);
-      expect(exportedClass.heritage!.instanceType.properties).toBeDefined();
-      expect(exportedClass.heritage!.instanceType.properties).toHaveLength(1);
-      assert(exportedClass.heritage!.instanceType.properties[0].type.kind === TypeKind.TypeReference);
-      expect(exportedClass.heritage!.instanceType.properties[0].type.type?.kind).toBe(TypeKind.StringLiteral);
+      assert(instanceType.kind === TypeKind.Object);
+      expect(instanceType.properties).toBeDefined();
+      expect(instanceType.properties).toHaveLength(1);
+      expect(resolveType(model, getEntity(model, instanceType.properties[0], EntityKind.Property).type).kind).toBe(TypeKind.StringLiteral);
     });
 
   }
@@ -72,10 +74,10 @@ scope("Interpreter", TypeKind.Expression, () => {
       }
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const exportedInterfaceSymbol = exportedSymbols.find(s => s.name === "Interface")!;
-    const exportedInterface = createInterfaceEntity(ctx, exportedInterfaceSymbol);
+    const exportedInterface = getEntity(model, getSymbolId(ctx, exportedInterfaceSymbol), EntityKind.Interface);
 
     it("should support type arguments in interface heritage clauses", () => {
       expect(exportedInterface.heritage).toBeDefined();
@@ -85,13 +87,13 @@ scope("Interpreter", TypeKind.Expression, () => {
     });
 
     it("should resolve properties based on a type argument of a interface heritage clause", () => {
+      const instanceType = resolveType(model, exportedInterface.heritage![0].instanceType);
       expect(exportedInterface.heritage).toBeDefined();
       expect(exportedInterface.heritage!).toHaveLength(1);
-      assert(exportedInterface.heritage![0].instanceType.kind === TypeKind.Object);
-      expect(exportedInterface.heritage![0].instanceType.properties).toBeDefined();
-      expect(exportedInterface.heritage![0].instanceType.properties).toHaveLength(1);
-      assert(exportedInterface.heritage![0].instanceType.properties[0].type.kind === TypeKind.TypeReference);
-      expect(exportedInterface.heritage![0].instanceType.properties[0].type.type?.kind).toBe(TypeKind.StringLiteral);
+      assert(instanceType.kind === TypeKind.Object);
+      expect(instanceType.properties).toBeDefined();
+      expect(instanceType.properties).toHaveLength(1);
+      expect(resolveType(model, getEntity(model, instanceType.properties[0], EntityKind.Property).type).kind).toBe(TypeKind.StringLiteral);
     });
 
   }
@@ -114,19 +116,21 @@ scope("Interpreter", TypeKind.Expression, () => {
       export class Class extends getBase() {}
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Class")!;
-    const exportedClass = createClassEntity(ctx, symbol);
+    const exportedClass = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Class);
 
     // TypeScript doesn't support inferring from a union of classes yet
     it.fails("should be able to parse call expressions", () => {
+      const instanceType = resolveType(model, exportedClass.heritage!.instanceType);
+      const staticType = resolveType(model, exportedClass.heritage!.staticType);
       expect(exportedClass.heritage).toBeDefined();
       expect(exportedClass.heritage!.kind).toBe(TypeKind.Expression);
-      assert(exportedClass.heritage!.instanceType.kind === TypeKind.Union);
-      assert(exportedClass.heritage!.staticType.kind === TypeKind.Union);
-      expect(exportedClass.heritage!.instanceType.types).toHaveLength(2);
-      expect(exportedClass.heritage!.staticType.types).toHaveLength(2);
+      assert(instanceType.kind === TypeKind.Union);
+      assert(staticType.kind === TypeKind.Union);
+      expect(instanceType.types).toHaveLength(2);
+      expect(staticType.types).toHaveLength(2);
     });
 
   }
@@ -157,19 +161,21 @@ scope("Interpreter", TypeKind.Expression, () => {
       export class Class extends getBase() {}
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Class")!;
-    const exportedClass = createClassEntity(ctx, symbol);
+    const exportedClass = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Class);
 
     it("should be able to parse call expressions", () => {
+      const instanceType = resolveType(model, exportedClass.heritage!.instanceType);
+      const staticType = resolveType(model, exportedClass.heritage!.staticType);
       expect(exportedClass.heritage).toBeDefined();
       expect(exportedClass.heritage!.kind).toBe(TypeKind.Expression);
-      assert(exportedClass.heritage!.instanceType.kind === TypeKind.Interface);
-      assert(exportedClass.heritage!.staticType.kind === TypeKind.Interface);
-      expect(exportedClass.heritage!.instanceType.properties).toHaveLength(1);
-      expect(exportedClass.heritage!.staticType.properties).toHaveLength(0);
-      expect(exportedClass.heritage!.instanceType.properties[0].type.kind).toBe(TypeKind.Union);
+      assert(instanceType.kind === TypeKind.Interface);
+      assert(staticType.kind === TypeKind.Interface);
+      expect(instanceType.properties).toHaveLength(1);
+      expect(staticType.properties).toHaveLength(0);
+      expect(getEntity(model, instanceType.properties[0], EntityKind.Property).type.kind).toBe(TypeKind.Union);
     });
 
   }
@@ -187,18 +193,18 @@ scope("Interpreter", TypeKind.Expression, () => {
       }
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Class")!;
-    const exportedClass = createClassEntity(ctx, symbol);
+    const exportedClass = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Class);
 
     it("should be able to resolve type parameters with the supplied type arguments via an expression", () => {
+      const instanceType = resolveType(model, exportedClass.heritage!.instanceType);
       expect(exportedClass.heritage).toBeDefined();
-      assert(exportedClass.heritage!.instanceType.kind === TypeKind.Object);
-      expect(exportedClass.heritage!.instanceType.properties).toBeDefined();
-      expect(exportedClass.heritage!.instanceType.properties).toHaveLength(1);
-      assert(exportedClass.heritage!.instanceType.properties[0].type.kind === TypeKind.TypeReference);
-      expect(exportedClass.heritage!.instanceType.properties[0].type.type?.kind).toBe(TypeKind.StringLiteral);
+      assert(instanceType.kind === TypeKind.Object);
+      expect(instanceType.properties).toBeDefined();
+      expect(instanceType.properties).toHaveLength(1);
+      expect(resolveType(model, getEntity(model, instanceType.properties[0], EntityKind.Property).type).kind).toBe(TypeKind.StringLiteral);
     });
 
   }
@@ -217,26 +223,28 @@ scope("Interpreter", TypeKind.Expression, () => {
       }
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Class")!;
-    const exportedClass = createClassEntity(ctx, symbol);
+    const exportedClass = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Class);
 
     it("should resolve static and member properties when extended via call expression", () => {
+      const instanceType = resolveType(model, exportedClass.heritage!.instanceType);
+      const staticType = resolveType(model, exportedClass.heritage!.staticType);
       expect(exportedClass.heritage).toBeDefined();
-      expect(exportedClass.heritage!.staticType).toBeDefined();
-      assert(exportedClass.heritage!.staticType.kind === TypeKind.Object);
-      expect(exportedClass.heritage!.staticType.properties).toBeDefined();
-      expect(exportedClass.heritage!.staticType.properties).toHaveLength(1);
-      expect(exportedClass.heritage!.staticType.properties[0].type.kind).toBe(TypeKind.String);
-      expect(exportedClass.heritage!.staticType.properties[0].name).toBe("staticProp");
+      expect(staticType).toBeDefined();
+      assert(staticType.kind === TypeKind.Object);
+      expect(staticType.properties).toBeDefined();
+      expect(staticType.properties).toHaveLength(1);
+      expect(getEntity(model, staticType.properties[0], EntityKind.Property).type.kind).toBe(TypeKind.String);
+      expect(getEntity(model, staticType.properties[0], EntityKind.Property).name).toBe("staticProp");
 
-      expect(exportedClass.heritage!.instanceType).toBeDefined();
-      assert(exportedClass.heritage!.instanceType.kind === TypeKind.Object);
-      expect(exportedClass.heritage!.instanceType.properties).toBeDefined();
-      expect(exportedClass.heritage!.instanceType.properties).toHaveLength(1);
-      expect(exportedClass.heritage!.instanceType.properties[0].type.kind).toBe(TypeKind.String);
-      expect(exportedClass.heritage!.instanceType.properties[0].name).toBe("memberProp");
+      expect(instanceType).toBeDefined();
+      assert(instanceType.kind === TypeKind.Object);
+      expect(instanceType.properties).toBeDefined();
+      expect(instanceType.properties).toHaveLength(1);
+      expect(getEntity(model, instanceType.properties[0], EntityKind.Property).type.kind).toBe(TypeKind.String);
+      expect(getEntity(model, instanceType.properties[0], EntityKind.Property).name).toBe("memberProp");
     });
 
   }
@@ -252,26 +260,28 @@ scope("Interpreter", TypeKind.Expression, () => {
       }
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Class")!;
-    const exportedClass = createClassEntity(ctx, symbol);
+    const exportedClass = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Class);
 
     it("should resolve static and member properties when extended directly", () => {
+      const instanceType = resolveType(model, exportedClass.heritage!.instanceType);
+      const staticType = resolveType(model, exportedClass.heritage!.staticType);
       expect(exportedClass.heritage).toBeDefined();
-      expect(exportedClass.heritage!.staticType).toBeDefined();
-      assert(exportedClass.heritage!.staticType.kind === TypeKind.Object);
-      expect(exportedClass.heritage!.staticType.properties).toBeDefined();
-      expect(exportedClass.heritage!.staticType.properties).toHaveLength(1);
-      expect(exportedClass.heritage!.staticType.properties[0].type.kind).toBe(TypeKind.String);
-      expect(exportedClass.heritage!.staticType.properties[0].name).toBe("staticProp");
+      expect(staticType).toBeDefined();
+      assert(staticType.kind === TypeKind.Object);
+      expect(staticType.properties).toBeDefined();
+      expect(staticType.properties).toHaveLength(1);
+      expect(getEntity(model, staticType.properties[0], EntityKind.Property).type.kind).toBe(TypeKind.String);
+      expect(getEntity(model, staticType.properties[0], EntityKind.Property).name).toBe("staticProp");
 
-      expect(exportedClass.heritage!.instanceType).toBeDefined();
-      assert(exportedClass.heritage!.instanceType.kind === TypeKind.Object);
-      expect(exportedClass.heritage!.instanceType.properties).toBeDefined();
-      expect(exportedClass.heritage!.instanceType.properties).toHaveLength(1);
-      expect(exportedClass.heritage!.instanceType.properties[0].type.kind).toBe(TypeKind.String);
-      expect(exportedClass.heritage!.instanceType.properties[0].name).toBe("memberProp");
+      expect(instanceType).toBeDefined();
+      assert(instanceType.kind === TypeKind.Object);
+      expect(instanceType.properties).toBeDefined();
+      expect(instanceType.properties).toHaveLength(1);
+      expect(getEntity(model, instanceType.properties[0], EntityKind.Property).type.kind).toBe(TypeKind.String);
+      expect(getEntity(model, instanceType.properties[0], EntityKind.Property).name).toBe("memberProp");
     });
 
   }

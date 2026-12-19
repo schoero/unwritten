@@ -1,10 +1,11 @@
 import { assert, expect, it } from "vitest";
 
-import { createTypeAliasEntity } from "unwritten:interpreter:ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
 import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
+import { getEntity, resolveType } from "unwritten:utils/model";
 
 
 scope("Interpreter", TypeKind.TemplateLiteral, () => {
@@ -14,10 +15,10 @@ scope("Interpreter", TypeKind.TemplateLiteral, () => {
     const testFileContent = "" +
       "export type TemplateLiteralTypeAlias = `${number}px`";
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "TemplateLiteralTypeAlias")!;
-    const exportedTypeAlias = createTypeAliasEntity(ctx, symbol);
+    const exportedTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     it("should be able to parse a template literal type", () => {
       expect(exportedTypeAlias.kind).toBe(EntityKind.TypeAlias);
@@ -48,10 +49,10 @@ scope("Interpreter", TypeKind.TemplateLiteral, () => {
     const testFileContent = "" +
       "export type TemplateLiteralTypeAlias = `PREFIX-${number}-MIDDLE-${string}-SUFFIX`";
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "TemplateLiteralTypeAlias")!;
-    const exportedTypeAlias = createTypeAliasEntity(ctx, symbol);
+    const exportedTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     it("should have a matching head", () => {
       assert(exportedTypeAlias.type.kind === TypeKind.TemplateLiteral);
@@ -79,10 +80,10 @@ scope("Interpreter", TypeKind.TemplateLiteral, () => {
     const testFileContent = "" +
       "export type TemplateLiteralTypeAlias = `border-${'top' | 'bottom' | 'left' | 'right'}-${'width'}: ${number}px`";
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "TemplateLiteralTypeAlias")!;
-    const exportedTypeAlias = createTypeAliasEntity(ctx, symbol);
+    const exportedTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     it("should have a matching head", () => {
       assert(exportedTypeAlias.type.kind === TypeKind.TemplateLiteral);
@@ -113,14 +114,14 @@ scope("Interpreter", TypeKind.TemplateLiteral, () => {
       "type TemplateLiteralTypeAlias<Min extends number, Max extends number> = `${Min}...${Max}`;" +
       "export type Test = TemplateLiteralTypeAlias<10, 20>;";
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Test")!;
-    const exportedTypeAlias = createTypeAliasEntity(ctx, symbol);
+    const exportedTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     it("should result in a string literal", () => {
       assert(exportedTypeAlias.type.kind === TypeKind.TypeReference);
-      expect(exportedTypeAlias.type.type?.kind).toBe(TypeKind.StringLiteral);
+      expect(resolveType(model, exportedTypeAlias.type).kind).toBe(TypeKind.StringLiteral);
     });
 
   }

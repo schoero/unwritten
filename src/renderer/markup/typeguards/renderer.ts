@@ -4,7 +4,6 @@ import type {
   AnchorNode,
   ASTNode,
   BoldNode,
-  ConditionalNode,
   InlineTitleNode,
   ItalicNode,
   LinkNode,
@@ -38,11 +37,6 @@ export function isBlockNode(node: ASTNode): node is ListNode | MultilineNode | T
 export function isBoldNode(node: ASTNode): node is BoldNode {
   return !!node && typeof node === "object" && !Array.isArray(node) &&
     node.kind === ASTNodeKinds.Bold;
-}
-
-export function isConditionalNode(node: ASTNode): node is ConditionalNode {
-  return !!node && typeof node === "object" && !Array.isArray(node) &&
-    node.kind === ASTNodeKinds.Conditional;
 }
 
 export function isInlineTitleNode(node: ASTNode): node is InlineTitleNode {

@@ -1,14 +1,14 @@
-import { MAX_ANONYMOUS_ID } from "unwritten:renderer/markup/registry/registry.js";
-
+import type { SymbolId } from "unwritten:interpreter:type-definitions/shared";
 import type { MarkupRenderContext } from "unwritten:renderer:markup/types-definitions/markup";
 
 
 export function attachTestRegistry(ctx: MarkupRenderContext): void {
   ctx.links = [
     {
-      _anonymousId: MAX_ANONYMOUS_ID,
+      _anonymousCount: 0,
+      anchorIds: new Map(),
       dst: "index.md",
-      id: 0,
+      id: 0 as SymbolId,
       links: new Map(),
       name: "index",
       src: "/index.ts"

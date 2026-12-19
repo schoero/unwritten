@@ -1,6 +1,5 @@
 import { getTypeId } from "unwritten:interpreter:ast/shared/id";
 import { TypeKind } from "unwritten:interpreter/enums/type";
-import { withCachedType } from "unwritten:interpreter/utils/ts";
 
 import type { StringLiteralType as TSStringLiteralType } from "typescript";
 
@@ -8,7 +7,7 @@ import type { StringLiteralType } from "unwritten:interpreter:type-definitions/t
 import type { InterpreterContext } from "unwritten:type-definitions/context";
 
 
-export const createStringLiteralType = (ctx: InterpreterContext, type: TSStringLiteralType): StringLiteralType => withCachedType(ctx, type, () => {
+export function createStringLiteralType(ctx: InterpreterContext, type: TSStringLiteralType): StringLiteralType {
 
   const typeId = getTypeId(ctx, type);
   const value = type.value;
@@ -22,4 +21,4 @@ export const createStringLiteralType = (ctx: InterpreterContext, type: TSStringL
     value
   };
 
-});
+}

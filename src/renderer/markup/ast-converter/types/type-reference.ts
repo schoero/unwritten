@@ -1,101 +1,100 @@
-import { convertType } from "unwritten:renderer:markup/ast-converter/shared/type";
-import { createConditionalNode } from "unwritten:renderer:markup/utils/nodes";
-import { encapsulate } from "unwritten:renderer:markup/utils/renderer";
+import { TypeKind } from "unwritten:interpreter/enums/type";
 import { renderNode } from "unwritten:renderer/index";
-import { convertEntityToAnchor } from "unwritten:renderer/markup/ast-converter/index";
-import { getAnchorLink } from "unwritten:renderer/markup/registry/registry";
+import {
+  convertStoredTypeMultiline,
+  convertTypeForInlineType
+} from "unwritten:renderer/markup/ast-converter/shared/type";
+import {
+  documentReferencedType,
+  isDocumentableTypeEntity,
+  isTargetReferencedByName
+} from "unwritten:renderer/markup/utils/documentation";
+import { createAnchorNode, createLinkNode } from "unwritten:renderer/markup/utils/nodes";
+import { encapsulate } from "unwritten:renderer/markup/utils/renderer";
 import { convertTypeArguments } from "unwritten:renderer/markup/utils/type-arguments";
+import { isMultilineType } from "unwritten:renderer/markup/utils/types";
 import { getRenderConfig } from "unwritten:renderer/utils/config";
-import { renderNewLine } from "unwritten:renderer/utils/new-line";
-import { isFunctionLikeEntity, isLinkableEntity, isSignatureEntity } from "unwritten:typeguards/entities";
+import { isUnresolvedType } from "unwritten:typeguards/types";
+import { getEntity, resolveType } from "unwritten:utils/model";
 
-import type { TypeReferenceType } from "unwritten:interpreter:type-definitions/types";
+import type { Name } from "unwritten:interpreter:type-definitions/jsdoc";
+import type { SymbolId } from "unwritten:interpreter:type-definitions/shared";
+import type { NamedReference, TypeReferenceType } from "unwritten:interpreter:type-definitions/types";
 import type { MarkupRenderContext } from "unwritten:renderer:markup/types-definitions/markup";
+import type { ASTNode } from "unwritten:renderer:markup/types-definitions/nodes";
 import type {
   ConvertedTypeReferenceTypeInline,
   ConvertedTypeReferenceTypeMultiline
 } from "unwritten:renderer:markup/types-definitions/renderer";
 
 
+// A reference without a documented target, like `Exclude<Union, undefined>`, has no section to link to, so its result is what a reader needs. A result that needs an expansion is shown there instead, and an unresolved result only has a name, which the written reference states better.
 export function convertTypeReferenceTypeInline(ctx: MarkupRenderContext, typeReferenceType: TypeReferenceType): ConvertedTypeReferenceTypeInline {
 
-  const renderConfig = getRenderConfig(ctx);
-
-  const fallback = typeReferenceType.type
-    ? convertType(ctx, typeReferenceType.type).inlineType
-    : encapsulate(typeReferenceType.name ?? "", renderConfig.typeEncapsulation);
-
-  if(typeReferenceType.target === undefined){
-    return fallback;
+  if(!isTargetReferencedByName(ctx, typeReferenceType.target)){
+    const storedType = resolveType(ctx.model, typeReferenceType);
+    if(!isUnresolvedType(storedType) && !isMultilineType(ctx, storedType)){
+      return convertTypeForInlineType(ctx, storedType);
+    }
   }
 
-  // Use the first signature if the target is a function-like entity
-  // TODO: find the correct signature
-  const entity = isFunctionLikeEntity(typeReferenceType.target)
-    ? typeReferenceType.target.signatures[0]
-    : typeReferenceType.target;
-
-  if(!isLinkableEntity(entity)){
-    return fallback;
-  }
-
-  const typeArguments = typeReferenceType.typeArguments && typeReferenceType.typeArguments.length > 0 &&
-    convertTypeArguments(ctx, typeReferenceType.typeArguments);
-
-  const encapsulatedName = encapsulate([
-    typeReferenceType.name ?? entity.name,
-    typeArguments
-  ], renderConfig.typeEncapsulation);
-  const renderedName = renderNode(ctx, encapsulatedName);
-
-  const anchor = convertEntityToAnchor(ctx, entity, renderedName);
-
-  return createConditionalNode(
-    getAnchorLink,
-    [ctx, anchor.id],
-    "!==",
-    undefined,
-    anchor,
-    fallback
-  );
+  return convertReferenceByName(ctx, typeReferenceType);
 
 }
 
 
+// Only a reference without a documented target shows the structure of its type. Every other reference links to the section of its target.
 export function convertTypeReferenceTypeMultiline(ctx: MarkupRenderContext, typeReferenceType: TypeReferenceType): ConvertedTypeReferenceTypeMultiline | undefined {
 
-  const fallback = typeReferenceType.type && convertType(ctx, typeReferenceType.type).multilineType;
-
-  if(typeReferenceType.target === undefined){
-    return fallback;
-  }
-
-  const id = isSignatureEntity(typeReferenceType.target)
-    ? typeReferenceType.target.declarationId
-      ? Number.MAX_SAFE_INTEGER - typeReferenceType.target.declarationId
-      : undefined
-    : typeReferenceType.target.symbolId;
-
-  if(!id){
-    return fallback;
-  }
-
-  if(fallback === undefined){
+  if(isTargetReferencedByName(ctx, typeReferenceType.target)){
     return;
   }
 
-  const renderedNewLine = renderNewLine(ctx);
+  return convertStoredTypeMultiline(ctx, typeReferenceType);
 
-  return createConditionalNode(
-    getAnchorLink,
-    [ctx, id],
-    "!==",
-    undefined,
-    undefined,
-    [
-      renderedNewLine,
-      fallback
-    ]
-  );
+}
 
+
+export function convertReferenceByName(ctx: MarkupRenderContext, { name, target, typeArguments }: NamedReference): ASTNode {
+
+  const renderConfig = getRenderConfig(ctx);
+
+  const encapsulatedName = encapsulate(name, renderConfig.typeEncapsulation);
+
+  const convertedName = isTargetReferencedByName(ctx, target)
+    ? convertTarget(ctx, name, target, encapsulatedName)
+    : convertExternalName(ctx, name, encapsulatedName);
+
+  const convertedTypeArguments = typeArguments && typeArguments.length > 0 &&
+    convertTypeArguments(ctx, typeArguments);
+
+  return [
+    convertedName,
+    convertedTypeArguments
+  ];
+
+}
+
+
+function convertTarget(ctx: MarkupRenderContext, name: Name, target: SymbolId, encapsulatedName: ASTNode): ASTNode {
+
+  const entity = getEntity(ctx.model, target);
+
+  if(isDocumentableTypeEntity(entity)){
+    documentReferencedType(ctx, entity);
+  }
+
+  return createAnchorNode(name, target, renderNode(ctx, encapsulatedName));
+
+}
+
+
+function convertExternalName(ctx: MarkupRenderContext, name: Name, encapsulatedName: ASTNode): ASTNode {
+
+  const externalLink = ctx.config.externalTypes[name] ??
+    (name === "Array" ? ctx.config.externalTypes[TypeKind.Array] : undefined);
+
+  return externalLink
+    ? createLinkNode(encapsulatedName, externalLink)
+    : encapsulatedName;
 }

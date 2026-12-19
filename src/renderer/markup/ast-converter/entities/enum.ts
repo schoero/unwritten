@@ -1,3 +1,4 @@
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { convertDescriptionForDocumentation } from "unwritten:renderer:markup/ast-converter/shared/description";
 import { convertExamplesForDocumentation } from "unwritten:renderer:markup/ast-converter/shared/example";
 import { convertPositionForDocumentation } from "unwritten:renderer:markup/ast-converter/shared/position";
@@ -16,6 +17,7 @@ import { convertSeeTagsForDocumentation } from "unwritten:renderer/markup/ast-co
 import { registerAnchor } from "unwritten:renderer/markup/registry/registry";
 import { renderMemberContext } from "unwritten:renderer/markup/utils/context";
 import { renderEntityPrefix, spaceBetween } from "unwritten:renderer/markup/utils/renderer";
+import { getEntities } from "unwritten:utils/model";
 
 import type { EnumEntity, EnumMemberEntity, MergedEnumEntity } from "unwritten:interpreter:type-definitions/entities";
 import type { MarkupRenderContext } from "unwritten:renderer:markup/types-definitions/markup";
@@ -83,7 +85,7 @@ export function convertEnumEntityForDocumentation(ctx: MarkupRenderContext, enum
   const example = enumEntity.example && convertExamplesForDocumentation(ctx, enumEntity.example);
   const see = enumEntity.see && convertSeeTagsForDocumentation(ctx, enumEntity.see);
 
-  const members = enumEntity.members.map(member => convertEnumMember(ctx, member));
+  const members = getEntities(ctx.model, enumEntity.members, EntityKind.EnumMember).map(member => convertEnumMember(ctx, member));
 
   return createSectionNode(
     getSectionType(enumEntity.kind),

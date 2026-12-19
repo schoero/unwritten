@@ -1,12 +1,13 @@
+/* eslint-disable eslint-plugin-typescript/naming-convention */
 import { expect, it } from "vitest";
 
-import { createClassEntity } from "unwritten:interpreter:ast/entities/index";
 import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
 import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
 import { isJSDocText } from "unwritten:typeguards/jsdoc";
 import { assert } from "unwritten:utils/general";
+import { getEntities, getEntity } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -18,10 +19,10 @@ scope("Interpreter", EntityKind.Class, () => {
       export class Class {}
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Class")!;
-    const exportedClass = createClassEntity(ctx, symbol);
+    const exportedClass = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Class);
 
     it("should be able to interpret a class", () => {
       expect(exportedClass.kind).toBe(EntityKind.Class);
@@ -41,10 +42,10 @@ scope("Interpreter", EntityKind.Class, () => {
       }
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Class")!;
-    const exportedClass = createClassEntity(ctx, symbol);
+    const exportedClass = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Class);
 
     it("should have a constructor", () => {
       expect(exportedClass.ctor).toBeDefined();
@@ -61,13 +62,13 @@ scope("Interpreter", EntityKind.Class, () => {
     });
 
     it("should have a getter", () => {
-      expect(exportedClass.getters).toBeDefined();
-      expect(exportedClass.getters).toHaveLength(1);
+      const accessors = getEntities(model, exportedClass.accessors, EntityKind.Accessor);
+      expect(accessors.filter(accessor => accessor.getter)).toHaveLength(1);
     });
 
     it("should have a setter", () => {
-      expect(exportedClass.setters).toBeDefined();
-      expect(exportedClass.setters).toHaveLength(1);
+      const accessors = getEntities(model, exportedClass.accessors, EntityKind.Accessor);
+      expect(accessors.filter(accessor => accessor.setter)).toHaveLength(1);
     });
 
   }
@@ -82,10 +83,10 @@ scope("Interpreter", EntityKind.Class, () => {
       export class Class {}
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Class")!;
-    const exportedClass = createClassEntity(ctx, symbol);
+    const exportedClass = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Class);
 
     it("should have a matching name", () => {
       expect(exportedClass.name).toBe("Class");
@@ -115,10 +116,10 @@ scope("Interpreter", EntityKind.Class, () => {
       export abstract class Class {}
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Class")!;
-    const exportedClass = createClassEntity(ctx, symbol);
+    const exportedClass = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Class);
 
     it("should support the abstract modifier", () => {
       expect(exportedClass.modifiers).toContain("abstract");
@@ -132,10 +133,10 @@ scope("Interpreter", EntityKind.Class, () => {
       export class Class<T> {}
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Class")!;
-    const exportedClass = createClassEntity(ctx, symbol);
+    const exportedClass = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Class);
 
     it("should support type parameters", () => {
       expect(exportedClass.typeParameters).toBeDefined();
@@ -156,20 +157,79 @@ scope("Interpreter", EntityKind.Class, () => {
       }
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Class")!;
-    const exportedClass = createClassEntity(ctx, symbol);
+    const exportedClass = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Class);
 
     it("should have an event", () => {
       expect(exportedClass.events).toBeDefined();
       expect(exportedClass.events).toHaveLength(1);
-      expect(exportedClass.events[0].name).toBe("event");
+      expect(getEntity(model, exportedClass.events[0], EntityKind.Property).name).toBe("event");
 
-      assert(isJSDocText(exportedClass.events[0].description![0]));
-      expect(exportedClass.events[0].description![0].text).toBe("Event description");
+      const description = getEntity(model, exportedClass.events[0], EntityKind.Property).description![0];
+      assert(isJSDocText(description));
+      expect(description.text).toBe("Event description");
 
       expect(exportedClass.properties).toHaveLength(0);
+    });
+
+  }
+
+  {
+
+    const testFileContent = ts`
+      export class Class {
+        public hidden: string = "";
+        public visible: string = "";
+        public hiddenMethod(): void {}
+      }
+    `;
+
+    const { ctx, exportedSymbols, model } = compile(testFileContent, undefined, {
+      interpreterConfig: {
+        exclude: {
+          "index.ts": ["hidden", "hiddenMethod"]
+        }
+      }
+    });
+
+    const symbol = exportedSymbols.find(s => s.name === "Class")!;
+    const exportedClass = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Class);
+
+    it("should not list excluded members", () => {
+      expect(getEntities(model, exportedClass.properties, EntityKind.Property).map(property => property.name)).toStrictEqual(["visible"]);
+      expect(exportedClass.methods).toHaveLength(0);
+    });
+
+  }
+
+  {
+
+    const testFileContent = ts`
+      export const hidden = "";
+      export type Hidden = string;
+      export class Class {
+        public method<Hidden>(hidden: Hidden): void {}
+      }
+    `;
+
+    const { ctx, exportedSymbols, model } = compile(testFileContent, undefined, {
+      interpreterConfig: {
+        exclude: {
+          "index.ts": ["hidden", "Hidden"]
+        }
+      }
+    });
+
+    const symbol = exportedSymbols.find(s => s.name === "Class")!;
+    const exportedClass = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Class);
+
+    it("should not remove parameters and type parameters with an excluded name", () => {
+      const [method] = getEntities(model, exportedClass.methods, EntityKind.Method);
+      const [signature] = method.signatures;
+      expect(getEntities(model, signature.parameters!, EntityKind.Parameter).map(parameter => parameter.name)).toStrictEqual(["hidden"]);
+      expect(getEntities(model, signature.typeParameters!, EntityKind.TypeParameter).map(typeParameter => typeParameter.name)).toStrictEqual(["Hidden"]);
     });
 
   }

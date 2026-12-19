@@ -1,6 +1,6 @@
 export enum EntityKind {
+  Accessor = "AccessorEntity",
   CallSignature = "CallSignatureEntity",
-  Circular = "CircularEntity",
   Class = "ClassEntity",
   Constructor = "ConstructorEntity",
   ConstructSignature = "ConstructSignatureEntity",
@@ -26,6 +26,5 @@ export enum EntityKind {
   TupleMember = "TupleMemberEntity",
   TypeAlias = "TypeAliasEntity",
   TypeParameter = "TypeParameterEntity",
-  Unresolved = "UnresolvedEntity",
   Variable = "VariableEntity"
 }

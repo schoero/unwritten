@@ -5,25 +5,25 @@
     "noImplicitAny": false,
     "outDir": "./lib",
     "paths": {
-      "*": ["./*"],
-      
-      "unwritten:*": ["./src/*"],
-      "unwritten:api:*": ["./src/api/*"],
-      "unwritten:bin:*": ["./src/bin/*"],
-      "unwritten:compiler:*": ["./src/compiler/*"],
-      "unwritten:interpreter:*": ["./src/interpreter/*"],
+      // The declaration build takes the first path that matches, so specific paths have to come first.
       "unwritten:interpreter:entities": ["./src/interpreter/ast/entities/index.js"],
+      "unwritten:renderer:markdown:*": ["./src/renderer/markup/markdown/*"],
       "unwritten:interpreter:types": ["./src/interpreter/ast/types/index.js"],
-      "unwritten:logger:*": ["./src/platform/logger/*"],
-      "unwritten:renderer:*": ["./src/renderer/*"],
       "unwritten:renderer:html:*": ["./src/renderer/markup/html/*"],
       "unwritten:renderer:json:*": ["./src/renderer/json/*"],
-      "unwritten:renderer:markdown:*": ["./src/renderer/markup/markdown/*"],
+      "unwritten:interpreter:*": ["./src/interpreter/*"],
       "unwritten:renderer:ts*": ["./src/renderer/typescript/*"],
-      "unwritten:root:*": ["./*"],
+      "unwritten:compiler:*": ["./src/compiler/*"],
+      "unwritten:renderer:*": ["./src/renderer/*"],
+      "unwritten:logger:*": ["./src/platform/logger/*"],
       "unwritten:tests:*": ["./tests/*"],
       "unwritten:types:*": ["./src/type-definitions/*"],
-      "unwritten:utils:*": ["./src/utils/*"]
+      "unwritten:utils:*": ["./src/utils/*"],
+      "unwritten:root:*": ["./*"],
+      "unwritten:api:*": ["./src/api/*"],
+      "unwritten:bin:*": ["./src/bin/*"],
+      "unwritten:*": ["./src/*"],
+      "*": ["./*"]
     },
     "target": "ES2020"
   },
@@ -31,7 +31,8 @@
     "src/**/*.ts",
     "tests/**/*.ts",
     "vite.config.ts",
-    "vite.config.browser.ts"
+    "vite.config.browser.ts",
+    "vite.config.declarations.ts"
   ],
   "exclude": [
     "node_modules",

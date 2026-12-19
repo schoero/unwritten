@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { createClassEntity } from "unwritten:interpreter/ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import { convertClassEntityForDocumentation } from "unwritten:renderer:markup/ast-converter/entities/index";
 import {
@@ -8,11 +9,13 @@ import {
   convertStringTypeInline
 } from "unwritten:renderer:markup/ast-converter/types/index";
 import { renderNode } from "unwritten:renderer:markup/html/index";
+import { BuiltInRenderers } from "unwritten:renderer/enums/renderer";
 import { isSectionNode, isTitleNode } from "unwritten:renderer/markup/typeguards/renderer.js";
 import { compile } from "unwritten:tests:utils/compile";
 import { createRenderContext } from "unwritten:tests:utils/context";
 import { scope } from "unwritten:tests:utils/scope";
 import { assert } from "unwritten:utils/general.js";
+import { getEntity } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 import type { StringLiteralType, StringType } from "unwritten:interpreter:type-definitions/types";
@@ -133,12 +136,12 @@ scope("Renderer", "Config", () => {
         }
       `;
 
-      const { ctx: compilerContext, exportedSymbols, fileSymbols } = compile(testFileContent);
+      const { ctx: compilerContext, exportedSymbols, fileSymbols, model } = compile(testFileContent);
 
       const symbol = exportedSymbols.find(s => s.name === "Class")!;
-      const classEntity = createClassEntity(compilerContext, symbol);
+      const classEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.Class);
 
-      const ctx = createRenderContext();
+      const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
       {
         const convertedClassForDocumentation = convertClassEntityForDocumentation(ctx, classEntity);
@@ -220,12 +223,12 @@ scope("Renderer", "Config", () => {
         }
       `;
 
-      const { ctx: compilerContext, exportedSymbols, fileSymbols } = compile(testFileContent);
+      const { ctx: compilerContext, exportedSymbols, fileSymbols, model } = compile(testFileContent);
 
       const classSymbol = exportedSymbols.find(s => s.name === "Class")!;
-      const classEntity = createClassEntity(compilerContext, classSymbol);
+      const classEntity = getEntity(model, getSymbolId(compilerContext, classSymbol), EntityKind.Class);
 
-      const ctx = createRenderContext();
+      const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
       {
         const convertedClassForDocumentation = convertClassEntityForDocumentation(ctx, classEntity);

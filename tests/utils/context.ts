@@ -15,6 +15,7 @@ import { override } from "unwritten:utils:override";
 import { createContext as createDefaultContext } from "unwritten:utils/context";
 import { assert } from "unwritten:utils/general";
 
+import type { Model } from "unwritten:interpreter:type-definitions/model";
 import type { JSONRenderContext } from "unwritten:renderer:json:type-definitions/renderer";
 import type {
   HTMLRenderNodeContext,
@@ -50,10 +51,10 @@ const testConfig: CompleteConfig = override(getDefaultConfig(), {
 
 
 export function createRenderContext(): HTMLRenderNodeContext;
-export function createRenderContext(rendererName: BuiltInRenderers.HTML, useTestConfig?: boolean): HTMLRenderNodeContext;
-export function createRenderContext(rendererName: BuiltInRenderers.Markdown, useTestConfig?: boolean): MarkdownRenderNodeContext;
-export function createRenderContext(rendererName: BuiltInRenderers.JSON, useTestConfig?: boolean): JSONRenderContext;
-export function createRenderContext(rendererName: BuiltInRenderers = BuiltInRenderers.HTML, useTestConfig: boolean = true): RenderContext {
+export function createRenderContext(rendererName: BuiltInRenderers.HTML, model?: Model, useTestConfig?: boolean): HTMLRenderNodeContext;
+export function createRenderContext(rendererName: BuiltInRenderers.Markdown, model?: Model, useTestConfig?: boolean): MarkdownRenderNodeContext;
+export function createRenderContext(rendererName: BuiltInRenderers.JSON, model?: Model, useTestConfig?: boolean): JSONRenderContext;
+export function createRenderContext(rendererName: BuiltInRenderers = BuiltInRenderers.HTML, model: Model = createEmptyModel(), useTestConfig: boolean = true): RenderContext {
 
   const defaultContext = createDefaultContext({
     fs,
@@ -74,7 +75,7 @@ export function createRenderContext(rendererName: BuiltInRenderers = BuiltInRend
       } satisfies RenderContext;
 
       assert(isHTMLRenderContext(ctx));
-      ctx.renderer.initializeContext(ctx);
+      ctx.renderer.initializeContext(ctx, model);
       void attachTestRegistry(ctx);
       ctx.currentFile = ctx.links.at(0)!;
 
@@ -89,7 +90,7 @@ export function createRenderContext(rendererName: BuiltInRenderers = BuiltInRend
       } satisfies RenderContext;
 
       assert(isMarkdownRenderContext(ctx));
-      ctx.renderer.initializeContext(ctx);
+      ctx.renderer.initializeContext(ctx, model);
       void attachTestRegistry(ctx);
       ctx.currentFile = ctx.links.at(0)!;
 
@@ -107,4 +108,13 @@ export function createRenderContext(rendererName: BuiltInRenderers = BuiltInRend
     }
   }
 
+}
+
+
+function createEmptyModel(): Model {
+  return {
+    entities: {},
+    entryFiles: [],
+    types: {}
+  };
 }

@@ -1,6 +1,5 @@
-import { getIdByTypeNode, getTypeId } from "unwritten:interpreter:ast/shared/id";
+import { getTypeId } from "unwritten:interpreter:ast/shared/id";
 import { TypeKind } from "unwritten:interpreter/enums/type";
-import { withCachedType, withLockedType } from "unwritten:interpreter/utils/ts.js";
 
 import { getTypeByTypeNode } from "../type";
 
@@ -12,7 +11,7 @@ import type { InterpreterContext } from "unwritten:type-definitions/context";
 
 export function createConditionalTypeByTypeNode(ctx: InterpreterContext, typeNode: ConditionalTypeNode): ConditionalType {
 
-  const typeId = getIdByTypeNode(ctx, typeNode);
+  const typeId = getTypeId(ctx, ctx.checker.getTypeFromTypeNode(typeNode));
   const checkType = getTypeByTypeNode(ctx, typeNode.checkType);
   const extendsType = getTypeByTypeNode(ctx, typeNode.extendsType);
   const trueType = getTypeByTypeNode(ctx, typeNode.trueType);
@@ -31,7 +30,7 @@ export function createConditionalTypeByTypeNode(ctx: InterpreterContext, typeNod
 
 }
 
-export const createConditionalType = (ctx: InterpreterContext, type: TSConditionalType): ConditionalType => withCachedType(ctx, type, () => withLockedType(ctx, type, () => {
+export function createConditionalType(ctx: InterpreterContext, type: TSConditionalType): ConditionalType {
 
   const root = type.root;
   const typeId = getTypeId(ctx, type);
@@ -51,4 +50,4 @@ export const createConditionalType = (ctx: InterpreterContext, type: TSCondition
     typeId
   };
 
-}));
+}

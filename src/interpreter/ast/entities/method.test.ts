@@ -1,11 +1,12 @@
 import { expect, it } from "vitest";
 
-import { createClassEntity } from "unwritten:interpreter:ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
 import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
 import { isJSDocText } from "unwritten:typeguards/jsdoc";
 import { assert } from "unwritten:utils/general";
+import { getEntity } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -22,10 +23,10 @@ scope("Interpreter", EntityKind.Method, () => {
       }
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Class")!;
-    const exportedClass = createClassEntity(ctx, symbol);
+    const exportedClass = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Class);
 
     it("should be able to parse a method", () => {
       expect(exportedClass.kind).toBe(EntityKind.Class);
@@ -34,28 +35,30 @@ scope("Interpreter", EntityKind.Method, () => {
     });
 
     it("should have a matching kind", () => {
-      expect(exportedClass.methods[0].kind).toBe(EntityKind.Method);
+      expect(getEntity(model, exportedClass.methods[0], EntityKind.Method).kind).toBe(EntityKind.Method);
     });
 
     it("should have a matching name", () => {
-      expect(exportedClass.methods[0].name).toBe("method");
+      expect(getEntity(model, exportedClass.methods[0], EntityKind.Method).name).toBe("method");
     });
 
     it("should have one signature", () => {
-      expect(exportedClass.methods[0].signatures).toHaveLength(1);
+      expect(getEntity(model, exportedClass.methods[0], EntityKind.Method).signatures).toHaveLength(1);
     });
 
 
     it("should have a matching description", () => {
-      expect(exportedClass.methods[0].signatures[0].description).toHaveLength(1);
-      assert(isJSDocText(exportedClass.methods[0].signatures[0].description![0]));
-      expect(exportedClass.methods[0].signatures[0].description![0].text).toBe("Method description");
+      expect(getEntity(model, exportedClass.methods[0], EntityKind.Method).signatures[0].description).toHaveLength(1);
+      const description = getEntity(model, exportedClass.methods[0], EntityKind.Method).signatures[0].description![0];
+      assert(isJSDocText(description));
+      expect(description.text).toBe("Method description");
     });
 
     it("should have a matching example", () => {
-      expect(exportedClass.methods[0].signatures[0].example).toHaveLength(1);
-      assert(isJSDocText(exportedClass.methods[0].signatures[0].example![0].content[0]));
-      expect(exportedClass.methods[0].signatures[0].example![0].content[0].text).toBe("Method example");
+      expect(getEntity(model, exportedClass.methods[0], EntityKind.Method).signatures[0].example).toHaveLength(1);
+      const example = getEntity(model, exportedClass.methods[0], EntityKind.Method).signatures[0].example![0].content[0];
+      assert(isJSDocText(example));
+      expect(example.text).toBe("Method example");
     });
 
   }

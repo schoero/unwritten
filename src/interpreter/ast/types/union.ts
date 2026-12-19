@@ -1,6 +1,5 @@
 import { getTypeId } from "unwritten:interpreter:ast/shared/id";
 import { TypeKind } from "unwritten:interpreter/enums/type";
-import { withCachedType, withLockedType } from "unwritten:interpreter/utils/ts.js";
 
 import { getTypeByType, getTypeByTypeNode } from "../type";
 
@@ -10,7 +9,7 @@ import type { UnionType } from "unwritten:interpreter:type-definitions/types";
 import type { InterpreterContext } from "unwritten:type-definitions/context";
 
 
-export const createUnionType = (ctx: InterpreterContext, type: TSUnionType): UnionType => withCachedType(ctx, type, () => withLockedType(ctx, type, () => {
+export function createUnionType(ctx: InterpreterContext, type: TSUnionType): UnionType {
 
   const typeId = getTypeId(ctx, type);
   const types = type.types.map(type => getTypeByType(ctx, type));
@@ -22,11 +21,11 @@ export const createUnionType = (ctx: InterpreterContext, type: TSUnionType): Uni
     types
   };
 
-}));
+}
 
 export function createUnionTypeByTypeNode(ctx: InterpreterContext, typeNode: UnionTypeNode): UnionType {
 
-  const type = ctx.checker.getTypeFromTypeNode(typeNode) as TSUnionType;
+  const type = ctx.checker.getTypeFromTypeNode(typeNode);
   const typeId = getTypeId(ctx, type);
   const types = typeNode.types.map(typeNode => getTypeByTypeNode(ctx, typeNode));
   const kind = TypeKind.Union;

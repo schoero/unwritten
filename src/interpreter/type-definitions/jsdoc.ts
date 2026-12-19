@@ -1,5 +1,4 @@
-import type { Entity } from "unwritten:interpreter:type-definitions/entities";
-import type { Position } from "unwritten:interpreter:type-definitions/shared";
+import type { Position, SymbolId } from "unwritten:interpreter:type-definitions/shared";
 import type { Type } from "unwritten:interpreter:type-definitions/types";
 import type { JSDocKind, JSDocTagNames } from "unwritten:interpreter/enums/jsdoc";
 
@@ -31,7 +30,7 @@ export interface JSDocLink extends JSDocBase<JSDocKind.Link> {
 export interface JSDocReference extends JSDocBase<JSDocKind.Reference> {
   name?: Name;
   position?: Position;
-  target?: Entity;
+  target?: SymbolId;
 }
 
 export interface JSDocType extends JSDocBase<JSDocKind.Type> {
@@ -61,7 +60,6 @@ export interface JSDocGenericTag extends JSDocBase<JSDocKind.Generic> {
 }
 
 export type Name = string;
-export type ID = number;
 
 export type Description = JSDocTags;
 export type See = JSDocSeeTag[];

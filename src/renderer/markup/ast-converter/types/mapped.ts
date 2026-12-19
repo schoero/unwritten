@@ -1,3 +1,4 @@
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import { createLinkNode, createListNode, createMultilineNode } from "unwritten:renderer:markup/utils/nodes";
 import { encapsulate, spaceBetween } from "unwritten:renderer:markup/utils/renderer";
@@ -5,6 +6,7 @@ import { getTranslator } from "unwritten:renderer:markup/utils/translations";
 import { convertType } from "unwritten:renderer/markup/ast-converter/shared/type";
 import { getRenderConfig } from "unwritten:renderer/utils/config";
 import { assert } from "unwritten:utils/general";
+import { getEntity } from "unwritten:utils/model";
 
 import type { MappedType } from "unwritten:interpreter:type-definitions/types";
 import type { MarkupRenderContext } from "unwritten:renderer:markup/types-definitions/markup";
@@ -41,11 +43,12 @@ export function convertMappedTypeMultiline(ctx: MarkupRenderContext, mappedType:
   const optional = mappedType.optional === true &&
     encapsulate(translate("optional"), renderConfig.tagEncapsulation);
 
-  assert(mappedType.typeParameter, "Mapped type must have a type parameter");
-  assert(mappedType.typeParameter.constraint, "Mapped type must have a type parameter");
+  const typeParameter = getEntity(ctx.model, mappedType.typeParameter, EntityKind.TypeParameter);
+
+  assert(typeParameter.constraint, "Mapped type must have a type parameter");
   assert(mappedType.valueType, "Mapped type must have a value type");
 
-  const { inlineType: inlineKeyType, multilineType: multilineKeyType } = convertType(ctx, mappedType.typeParameter.constraint);
+  const { inlineType: inlineKeyType, multilineType: multilineKeyType } = convertType(ctx, typeParameter.constraint);
   const { inlineType: inlineValueType, multilineType: multilineValueType } = convertType(ctx, mappedType.valueType);
 
   return createListNode(

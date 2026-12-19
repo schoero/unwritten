@@ -17,3 +17,11 @@ export type Position = {
   file: string;
   line: number;
 };
+
+type Brand<Value, Name extends string> = Value & { readonly __brand: Name; };
+
+export type SymbolId = Brand<number, "SymbolId">;
+
+export type TypeId = Brand<number, "TypeId">;
+
+export type DeclarationId = Brand<number, "DeclarationId">;

@@ -544,10 +544,6 @@
     "JSONRenderConfig": {
       "additionalProperties": false,
       "properties": {
-        "includeIds": {
-          "description": "Whether ids should be included in the output.",
-          "type": "boolean"
-        },
         "indentation": {
           "description": "Indentation characters.",
           "type": "string"

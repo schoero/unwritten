@@ -1,4 +1,4 @@
-import type { TypeChecker } from "typescript";
+import type { Program } from "typescript";
 
 import type { CompleteConfig } from "unwritten:type-definitions/config";
 import type {
@@ -11,14 +11,23 @@ import type {
 } from "unwritten:type-definitions/context";
 
 
-export function createContext(defaultContext: DefaultNodeContext, checker: TypeChecker, config: CompleteConfig): InterpreterNodeContext;
-export function createContext(defaultContext: DefaultBrowserContext, checker: TypeChecker, config: CompleteConfig): InterpreterBrowserContext;
-export function createContext(defaultContext: DefaultContext, checker: TypeChecker, config: CompleteConfig): InterpreterContext {
+export function createContext(defaultContext: DefaultNodeContext, program: Program, config: CompleteConfig): InterpreterNodeContext;
+export function createContext(defaultContext: DefaultBrowserContext, program: Program, config: CompleteConfig): InterpreterBrowserContext;
+export function createContext(defaultContext: DefaultContext, program: Program, config: CompleteConfig): InterpreterContext {
   return {
-    checker,
+    checker: program.getTypeChecker(),
     config,
-    entityCache: {},
-    typeCache: {},
+    model: {
+      entities: {},
+      entryFiles: [],
+      types: {}
+    },
+    pending: {
+      entities: new Set(),
+      types: new Set()
+    },
+    program,
+    queue: [],
     ...defaultContext
   };
 }

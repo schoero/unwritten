@@ -1,16 +1,19 @@
 import { expect, it } from "vitest";
 
-import { createTypeAliasEntity } from "unwritten:interpreter/ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import {
   convertConditionalTypeInline,
   convertConditionalTypeMultiline
 } from "unwritten:renderer:markup/ast-converter/types/index";
-import { isAnchorNode, isConditionalNode } from "unwritten:renderer/markup/typeguards/renderer";
+import { BuiltInRenderers } from "unwritten:renderer/enums/renderer";
+import { isAnchorNode } from "unwritten:renderer/markup/typeguards/renderer";
 import { compile } from "unwritten:tests:utils/compile";
 import { createRenderContext } from "unwritten:tests:utils/context";
 import { scope } from "unwritten:tests:utils/scope";
 import { assert } from "unwritten:utils/general";
+import { getEntity } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 import type { ConditionalType } from "unwritten:interpreter:type-definitions/types";
@@ -24,12 +27,12 @@ scope("MarkupRenderer", TypeKind.Conditional, () => {
       export type Type<T> = T extends "A" ? "a" : "b";
     `;
 
-    const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Type")!;
-    const typeAliasEntity = createTypeAliasEntity(compilerContext, symbol);
+    const typeAliasEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.TypeAlias);
     const type = typeAliasEntity.type;
-    const ctx = createRenderContext();
+    const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
     const convertedTypeInline = convertConditionalTypeInline(ctx, type as ConditionalType);
     const convertedTypeMultiline = convertConditionalTypeMultiline(ctx, type as ConditionalType);
@@ -66,9 +69,11 @@ scope("MarkupRenderer", TypeKind.Conditional, () => {
     ] = falseType.children;
 
     it("should have a matching check type", () => {
-      assert(isConditionalNode(inlineCheckType[2]));
-      assert(isAnchorNode(inlineCheckType[2].trueChildren));
-      expect(inlineCheckType[2].trueChildren.name).toBe("T");
+      const checkTypeReference = inlineCheckType[2];
+      assert(Array.isArray(checkTypeReference));
+      const [checkTypeName] = checkTypeReference;
+      assert(isAnchorNode(checkTypeName));
+      expect(checkTypeName.name).toBe("T");
       expect(multilineCheckType).toBeFalsy();
     });
 

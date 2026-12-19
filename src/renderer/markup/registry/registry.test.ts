@@ -1,14 +1,19 @@
 import { describe, expect, it } from "vitest";
 
-import { createNamespaceEntity, createVariableEntity } from "unwritten:interpreter/ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
+import { EntityKind } from "unwritten:interpreter/enums/entity";
+import { BuiltInRenderers } from "unwritten:renderer/enums/renderer";
 import { compile } from "unwritten:tests:utils/compile";
 import { createRenderContext } from "unwritten:tests:utils/context";
 import { scope } from "unwritten:tests:utils/scope";
 import { isVariableEntity } from "unwritten:typeguards/entities";
 import { assert } from "unwritten:utils/general";
+import { getEntity } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
-import { convertTextToAnchorId, getAnchorLink, registerAnchor } from "./registry";
+import { convertTextToAnchorId, getAnchorId, getAnchorLink, registerAnchor, unregisterAnchor } from "./registry";
+
+import type { SymbolId } from "unwritten:interpreter:type-definitions/shared";
 
 
 scope("Renderer", "Source registry", () => {
@@ -81,19 +86,19 @@ scope("Renderer", "Source registry", () => {
         export const test = "test";
       `;
 
-      const { ctx: compilerContext, exportedSymbols, fileSymbols } = compile(testFileContent);
+      const { ctx: compilerContext, exportedSymbols, fileSymbols, model } = compile(testFileContent);
       const symbol = exportedSymbols.find(symbol => symbol.name === "test");
 
-      const variableEntity = createVariableEntity(compilerContext, symbol!);
+      const variableEntity = getEntity(model, getSymbolId(compilerContext, symbol!), EntityKind.Variable);
 
-      const ctx = createRenderContext();
+      const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
       it("should create a simple anchor correctly", () => {
 
         const anchor = registerAnchor(
           ctx,
           "test",
-          1
+          1 as SymbolId
         );
 
         const anchorText = getAnchorLink(ctx, anchor.ids);
@@ -106,7 +111,7 @@ scope("Renderer", "Source registry", () => {
         const anchor = registerAnchor(
           ctx,
           "test",
-          1
+          1 as SymbolId
         );
 
         const anchorText = getAnchorLink(ctx, anchor.ids);
@@ -119,11 +124,11 @@ scope("Renderer", "Source registry", () => {
         const anchor = registerAnchor(
           ctx,
           "test",
-          [2, 3]
+          [2 as SymbolId, 3 as SymbolId]
         );
 
-        const anchorText = getAnchorLink(ctx, 2);
-        const anchorText2 = getAnchorLink(ctx, 3);
+        const anchorText = getAnchorLink(ctx, 2 as SymbolId);
+        const anchorText2 = getAnchorLink(ctx, 3 as SymbolId);
         const anchorText3 = getAnchorLink(ctx, anchor.ids);
 
         expect(anchorText).toStrictEqual(anchorText2);
@@ -142,19 +147,19 @@ scope("Renderer", "Source registry", () => {
         }
       `;
 
-      const { ctx: compilerContext, exportedSymbols, fileSymbols } = compile(testFileContent);
+      const { ctx: compilerContext, exportedSymbols, fileSymbols, model } = compile(testFileContent);
 
       const variableSymbol = exportedSymbols.find(symbol => symbol.name === "test");
       const namespaceSymbol = exportedSymbols.find(symbol => symbol.name === "ns");
 
-      const variableEntity = createVariableEntity(compilerContext, variableSymbol!);
-      const namespaceEntity = createNamespaceEntity(compilerContext, namespaceSymbol!);
+      const variableEntity = getEntity(model, getSymbolId(compilerContext, variableSymbol!), EntityKind.Variable);
+      const namespaceEntity = getEntity(model, getSymbolId(compilerContext, namespaceSymbol!), EntityKind.Namespace);
 
-      const namespaceVariableEntity = namespaceEntity.exports[0];
+      const namespaceVariableEntity = getEntity(model, namespaceEntity.exports[0].symbolId);
 
       assert(isVariableEntity(namespaceVariableEntity));
 
-      const ctx = createRenderContext();
+      const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
       const variableAnchor = registerAnchor(
         ctx,
@@ -172,6 +177,25 @@ scope("Renderer", "Source registry", () => {
 
       expect(variableAnchorText).toBe("#test");
       expect(namespaceAnchorText).toBe("#test-1");
+
+    });
+
+    it("should prefer the anchor of the given name if an id is registered under several names", () => {
+
+      const ctx = createRenderContext(BuiltInRenderers.HTML);
+
+      registerAnchor(ctx, "Derived.method()", 1 as SymbolId);
+      registerAnchor(ctx, "Base.method()", 1 as SymbolId);
+
+      expect(getAnchorLink(ctx, 1 as SymbolId)).toBe("#derivedmethod");
+      expect(getAnchorLink(ctx, 1 as SymbolId, "Derived.method()")).toBe("#derivedmethod");
+      expect(getAnchorLink(ctx, 1 as SymbolId, "Base.method()")).toBe("#basemethod");
+      expect(getAnchorId(ctx, 1 as SymbolId, "Base.method()")).toBe("basemethod");
+
+      unregisterAnchor(ctx, 1 as SymbolId, "Base.method()");
+
+      expect(getAnchorLink(ctx, 1 as SymbolId, "Derived.method()")).toBe("#derivedmethod");
+      expect(getAnchorLink(ctx, 1 as SymbolId, "Base.method()")).toBe("#derivedmethod");
 
     });
 

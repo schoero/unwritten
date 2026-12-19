@@ -1,4 +1,4 @@
-import type { SourceFileEntity } from "unwritten:interpreter:type-definitions/entities";
+import type { Model } from "unwritten:interpreter:type-definitions/model";
 
 import type { RenderContext } from "./context";
 import type { FileExtension, FilePath } from "./platform";
@@ -14,5 +14,5 @@ export interface Renderer {
   /** The name of the render extension. */
   name: string;
   /** The render function. */
-  render: (ctx: RenderContext, sourceFileEntities: SourceFileEntity[]) => RenderOutput;
+  render: (ctx: RenderContext, model: Model) => RenderOutput;
 }

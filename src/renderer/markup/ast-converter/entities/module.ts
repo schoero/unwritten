@@ -8,10 +8,9 @@ import { createAnchorNode, createSectionNode, createTitleNode } from "unwritten:
 import { convertSeeTagsForDocumentation } from "unwritten:renderer/markup/ast-converter/shared/see";
 import { registerAnchor } from "unwritten:renderer/markup/registry/registry";
 import { getSectionType } from "unwritten:renderer/markup/types-definitions/sections.js";
-import { renderMemberContext, withMemberContext } from "unwritten:renderer/markup/utils/context";
-import { filterExportableEntities } from "unwritten:renderer/markup/utils/filter";
+import { renderMemberContext, withMemberContext, withNamespace } from "unwritten:renderer/markup/utils/context";
+import { getDocumentedExports } from "unwritten:renderer/markup/utils/documentation";
 import { renderEntityPrefix } from "unwritten:renderer/markup/utils/renderer.js";
-import { sortExportableEntities } from "unwritten:renderer/markup/utils/sort";
 
 import type { ModuleEntity } from "unwritten:interpreter:type-definitions/entities";
 import type { MarkupRenderContext } from "unwritten:renderer:markup/types-definitions/markup";
@@ -56,11 +55,11 @@ export function convertModuleEntityForTableOfContents(ctx: MarkupRenderContext, 
   const name = moduleEntity.name;
   const anchor = convertModuleEntityToAnchor(ctx, moduleEntity);
 
-  const sortedEntities = sortExportableEntities(ctx, moduleEntity.exports);
-  const filteredEntities = filterExportableEntities(ctx, sortedEntities);
-
-  return withMemberContext(ctx, name, () => {
-    const moduleExports = createTableOfContents(ctx, filteredEntities);
+  return withMemberContext(ctx, name, ctx => {
+    const moduleExports = withNamespace(ctx, moduleEntity.symbolId, ctx => createTableOfContents(
+      ctx,
+      getDocumentedExports(ctx, moduleEntity.exports)
+    ));
 
     return [
       anchor,
@@ -96,12 +95,9 @@ export function convertModuleEntityForDocumentation(ctx: MarkupRenderContext, mo
     const example = moduleEntity.example && convertExamplesForDocumentation(ctx, moduleEntity.example);
     const see = moduleEntity.see && convertSeeTagsForDocumentation(ctx, moduleEntity.see);
 
-    const sortedEntities = sortExportableEntities(ctx, moduleEntity.exports);
-    const filteredEntities = filterExportableEntities(ctx, sortedEntities);
-
-    const children = filteredEntities.map(
+    const children = withNamespace(ctx, moduleEntity.symbolId, ctx => getDocumentedExports(ctx, moduleEntity.exports).map(
       exportedEntity => convertEntityForDocumentation(ctx, exportedEntity)
-    );
+    ));
 
     return createSectionNode(
       getSectionType(moduleEntity.kind),

@@ -1,6 +1,5 @@
 import { getTypeId } from "unwritten:interpreter:ast/shared/id";
 import { TypeKind } from "unwritten:interpreter/enums/type";
-import { withCachedType } from "unwritten:interpreter/utils/ts";
 
 import type { BigIntLiteralType as TSBigIntLiteralType } from "typescript";
 
@@ -8,7 +7,7 @@ import type { BigIntLiteralType } from "unwritten:interpreter:type-definitions/t
 import type { InterpreterContext } from "unwritten:type-definitions/context";
 
 
-export const createBigIntLiteralType = (ctx: InterpreterContext, type: TSBigIntLiteralType): BigIntLiteralType => withCachedType(ctx, type, () => {
+export function createBigIntLiteralType(ctx: InterpreterContext, type: TSBigIntLiteralType): BigIntLiteralType {
 
   const typeId = getTypeId(ctx, type);
   const sign = type.value.negative ? "-" : "";
@@ -23,4 +22,4 @@ export const createBigIntLiteralType = (ctx: InterpreterContext, type: TSBigIntL
     value
   };
 
-});
+}

@@ -1,12 +1,12 @@
 import { assert, expect, it } from "vitest";
 
-import { createEnumEntity } from "unwritten:interpreter:ast/entities/index";
 import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
 import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
 import { isJSDocText } from "unwritten:typeguards/jsdoc";
+import { getEntity } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -21,10 +21,10 @@ scope("Interpreter", EntityKind.Enum, () => {
       };
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Enum")!;
-    const exportedTypeEnum = createEnumEntity(ctx, symbol);
+    const exportedTypeEnum = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Enum);
 
     it("should be able to parse an enum", () => {
       expect(exportedTypeEnum.kind).toBe(EntityKind.Enum);
@@ -38,10 +38,10 @@ scope("Interpreter", EntityKind.Enum, () => {
       export enum Enum {};
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Enum")!;
-    const exportedEnum = createEnumEntity(ctx, symbol);
+    const exportedEnum = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Enum);
 
     it("should be able to handle empty enums", () => {
       expect(exportedEnum.kind).toBe(EntityKind.Enum);
@@ -63,10 +63,10 @@ scope("Interpreter", EntityKind.Enum, () => {
       };
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Enum")!;
-    const exportedEnum = createEnumEntity(ctx, symbol);
+    const exportedEnum = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Enum);
 
     it("should have a matching kind", () => {
       expect(exportedEnum.kind).toBe(EntityKind.Enum);
@@ -105,12 +105,18 @@ scope("Interpreter", EntityKind.Enum, () => {
     });
 
     it("should have a matching member types with values", () => {
-      expect(exportedEnum.members[0].name).toBe("A");
-      assert(exportedEnum.members[0].type.kind === TypeKind.NumberLiteral);
-      expect(exportedEnum.members[0].type.value).toBe(0);
-      expect(exportedEnum.members[1].name).toBe("B");
-      assert(exportedEnum.members[1].type.kind === TypeKind.NumberLiteral);
-      expect(exportedEnum.members[1].type.value).toBe(1);
+      expect(getEntity(model, exportedEnum.members[0], EntityKind.EnumMember).name).toBe("A");
+      {
+        const type = getEntity(model, exportedEnum.members[0], EntityKind.EnumMember).type;
+        assert(type.kind === TypeKind.NumberLiteral);
+        expect(type.value).toBe(0);
+      }
+      expect(getEntity(model, exportedEnum.members[1], EntityKind.EnumMember).name).toBe("B");
+      {
+        const type = getEntity(model, exportedEnum.members[1], EntityKind.EnumMember).type;
+        assert(type.kind === TypeKind.NumberLiteral);
+        expect(type.value).toBe(1);
+      }
     });
 
   }
@@ -126,19 +132,25 @@ scope("Interpreter", EntityKind.Enum, () => {
       };
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Enum")!;
-    const exportedEnum = createEnumEntity(ctx, symbol);
+    const exportedEnum = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Enum);
 
     it("should be able to merge multiple enums with the same name", () => {
       expect(exportedEnum.members).toHaveLength(2);
-      expect(exportedEnum.members[0].name).toBe("A");
-      assert(exportedEnum.members[0].type.kind === TypeKind.NumberLiteral);
-      expect(exportedEnum.members[0].type.value).toBe(0);
-      expect(exportedEnum.members[1].name).toBe("B");
-      assert(exportedEnum.members[1].type.kind === TypeKind.NumberLiteral);
-      expect(exportedEnum.members[1].type.value).toBe(1);
+      expect(getEntity(model, exportedEnum.members[0], EntityKind.EnumMember).name).toBe("A");
+      {
+        const type = getEntity(model, exportedEnum.members[0], EntityKind.EnumMember).type;
+        assert(type.kind === TypeKind.NumberLiteral);
+        expect(type.value).toBe(0);
+      }
+      expect(getEntity(model, exportedEnum.members[1], EntityKind.EnumMember).name).toBe("B");
+      {
+        const type = getEntity(model, exportedEnum.members[1], EntityKind.EnumMember).type;
+        assert(type.kind === TypeKind.NumberLiteral);
+        expect(type.value).toBe(1);
+      }
     });
 
   }

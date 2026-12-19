@@ -1,12 +1,14 @@
 import { expect, it } from "vitest";
 
-import { createExportAssignmentEntity } from "unwritten:interpreter:ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
 import { isExportAssignmentEntity } from "unwritten:typeguards/entities";
 import { isJSDocText } from "unwritten:typeguards/jsdoc";
 import { assert } from "unwritten:utils/general";
+import { getEntity, resolveType } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -24,12 +26,12 @@ scope("Interpreter", "Export assignment", () => {
       export default () => {};
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
     const exportAssignmentSymbol = exportedSymbols.find(s => s.name === "default")!;
-    const exportAssignmentEntity = createExportAssignmentEntity(ctx, exportAssignmentSymbol);
+    const exportAssignmentEntity = getEntity(model, getSymbolId(ctx, exportAssignmentSymbol), EntityKind.ExportAssignment);
 
     it("should be able to interpret esm export expressions", () => {
-      expect(exportAssignmentEntity.type.kind).toBe(TypeKind.Function);
+      expect(resolveType(model, exportAssignmentEntity.type).kind).toBe(TypeKind.Function);
     });
 
     it("should have a matching description", () => {
@@ -60,12 +62,12 @@ scope("Interpreter", "Export assignment", () => {
       };
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
     const exportAssignmentSymbol = exportedSymbols.find(s => s.name === "default")!;
-    const exportAssignmentEntity = createExportAssignmentEntity(ctx, exportAssignmentSymbol);
+    const exportAssignmentEntity = getEntity(model, getSymbolId(ctx, exportAssignmentSymbol), EntityKind.ExportAssignment);
 
     it("should be able to interpret esm export expressions", () => {
-      expect(exportAssignmentEntity.type.kind).toBe(TypeKind.ObjectLiteral);
+      expect(resolveType(model, exportAssignmentEntity.type).kind).toBe(TypeKind.ObjectLiteral);
     });
 
   }
@@ -76,9 +78,9 @@ scope("Interpreter", "Export assignment", () => {
       export default "test" as const
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
     const exportAssignmentSymbol = exportedSymbols.find(s => s.name === "default")!;
-    const exportAssignmentEntity = createExportAssignmentEntity(ctx, exportAssignmentSymbol);
+    const exportAssignmentEntity = getEntity(model, getSymbolId(ctx, exportAssignmentSymbol), EntityKind.ExportAssignment);
 
     it("should be able to interpret as const assertions", () => {
       expect(exportAssignmentEntity.type.kind).toBe(TypeKind.StringLiteral);

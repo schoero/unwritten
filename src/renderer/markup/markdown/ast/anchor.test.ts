@@ -9,6 +9,8 @@ import { md } from "unwritten:utils/template";
 
 import { renderAnchorNode } from "./anchor";
 
+import type { SymbolId } from "unwritten:interpreter:type-definitions/shared";
+
 
 scope("MarkdownRenderer", "AnchorNode", () => {
 
@@ -16,7 +18,7 @@ scope("MarkdownRenderer", "AnchorNode", () => {
 
     const ctx = createRenderContext(BuiltInRenderers.Markdown);
 
-    const anchor = registerAnchor(ctx, "AnchorText", 1);
+    const anchor = registerAnchor(ctx, "AnchorText", 1 as SymbolId);
     const anchorNode = createAnchorNode(anchor.name, anchor.ids[0]);
 
     expect(renderAnchorNode(ctx, anchorNode)).toBe(md`
@@ -29,8 +31,8 @@ scope("MarkdownRenderer", "AnchorNode", () => {
 
     const ctx = createRenderContext(BuiltInRenderers.Markdown);
 
-    const anchor1 = registerAnchor(ctx, "AnchorText", 1);
-    const anchor2 = registerAnchor(ctx, "AnchorText", 2);
+    const anchor1 = registerAnchor(ctx, "AnchorText", 1 as SymbolId);
+    const anchor2 = registerAnchor(ctx, "AnchorText", 2 as SymbolId);
     const anchorNode = createAnchorNode(anchor2.name, anchor2.ids[0]);
 
     expect(renderAnchorNode(ctx, anchorNode)).toBe(md`
@@ -43,7 +45,7 @@ scope("MarkdownRenderer", "AnchorNode", () => {
 
     const ctx = createRenderContext(BuiltInRenderers.Markdown);
 
-    const anchor = registerAnchor(ctx, "AnchorText", 1);
+    const anchor = registerAnchor(ctx, "AnchorText", 1 as SymbolId);
     const anchorNode = createAnchorNode(anchor.name, anchor.ids[0], "AnchorDisplayName");
 
     expect(renderAnchorNode(ctx, anchorNode)).toBe(md`

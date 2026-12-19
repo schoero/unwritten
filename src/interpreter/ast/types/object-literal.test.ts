@@ -1,9 +1,11 @@
 import { assert, expect, it } from "vitest";
 
-import { createVariableEntity } from "unwritten:interpreter:ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
+import { getEntities, getEntity, resolveType } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -16,13 +18,13 @@ scope("Interpreter", TypeKind.ObjectLiteral, () => {
       };
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "objectLiteral")!;
-    const exportedVariable = createVariableEntity(ctx, symbol);
+    const exportedVariable = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Variable);
 
     it("should be able to parse object literals", () => {
-      expect(exportedVariable.type.kind).toBe(TypeKind.ObjectLiteral);
+      expect(resolveType(model, exportedVariable.type).kind).toBe(TypeKind.ObjectLiteral);
     });
 
   }
@@ -39,35 +41,36 @@ scope("Interpreter", TypeKind.ObjectLiteral, () => {
       };
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "objectLiteral")!;
-    const exportedVariable = createVariableEntity(ctx, symbol);
+    const exportedVariable = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Variable);
+    const objectLiteralType = resolveType(model, exportedVariable.type);
 
     it("should be able to handle properties", () => {
-      assert(exportedVariable.type.kind === TypeKind.ObjectLiteral);
-      expect(exportedVariable.type.properties).toHaveLength(2);
+      assert(objectLiteralType.kind === TypeKind.ObjectLiteral);
+      expect(objectLiteralType.properties).toHaveLength(2);
     });
 
     it("should be able to handle methods", () => {
-      assert(exportedVariable.type.kind === TypeKind.ObjectLiteral);
-      expect(exportedVariable.type.methods).toHaveLength(1);
+      assert(objectLiteralType.kind === TypeKind.ObjectLiteral);
+      expect(objectLiteralType.methods).toHaveLength(1);
     });
 
     it("should differentiate between methods and function properties", () => {
-      assert(exportedVariable.type.kind === TypeKind.ObjectLiteral);
-      expect(exportedVariable.type.methods.find(m => m.name === "method")).toBeDefined();
-      expect(exportedVariable.type.properties.find(p => p.name === "funcProp")).toBeDefined();
+      assert(objectLiteralType.kind === TypeKind.ObjectLiteral);
+      expect(getEntities(model, objectLiteralType.methods, EntityKind.Method).find(m => m.name === "method")).toBeDefined();
+      expect(getEntities(model, objectLiteralType.properties, EntityKind.Property).find(p => p.name === "funcProp")).toBeDefined();
     });
 
     it("should be able to handle getters", () => {
-      assert(exportedVariable.type.kind === TypeKind.ObjectLiteral);
-      expect(exportedVariable.type.getters).toHaveLength(1);
+      assert(objectLiteralType.kind === TypeKind.ObjectLiteral);
+      expect(getEntities(model, objectLiteralType.accessors, EntityKind.Accessor).filter(accessor => accessor.getter)).toHaveLength(1);
     });
 
     it("should be able to handle setters", () => {
-      assert(exportedVariable.type.kind === TypeKind.ObjectLiteral);
-      expect(exportedVariable.type.setters).toHaveLength(1);
+      assert(objectLiteralType.kind === TypeKind.ObjectLiteral);
+      expect(getEntities(model, objectLiteralType.accessors, EntityKind.Accessor).filter(accessor => accessor.setter)).toHaveLength(1);
     });
 
   }

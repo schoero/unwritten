@@ -1,6 +1,6 @@
 import { getNameBySymbol } from "unwritten:interpreter/ast/shared/name";
 import { getPositionByNode } from "unwritten:interpreter/ast/shared/position";
-import { interpretSymbol } from "unwritten:interpreter/ast/symbol";
+import { resolveTarget } from "unwritten:interpreter/ast/symbol";
 import { JSDocKind } from "unwritten:interpreter/enums/jsdoc";
 
 import type { EntityName, JSDocMemberName } from "typescript";
@@ -23,7 +23,7 @@ export function createJSDocReference(ctx: InterpreterContext, identifier: Entity
   }
 
   const position = getPositionByNode(ctx, identifier);
-  const target = interpretSymbol(ctx, symbol);
+  const target = resolveTarget(ctx, symbol);
   const name = getNameBySymbol(ctx, symbol);
 
   const kind = JSDocKind.Reference;

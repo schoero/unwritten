@@ -18,6 +18,9 @@ import type { BrowserAPIOptions } from "unwritten:type-definitions/options";
 import type { UnwrittenOutput } from "unwritten:type-definitions/unwritten";
 
 
+export * from "unwritten:api/custom-renderer";
+
+
 export async function unwritten(program: Program, options?: BrowserAPIOptions): Promise<UnwrittenOutput> {
 
   // logger
@@ -40,19 +43,18 @@ export async function unwritten(program: Program, options?: BrowserAPIOptions): 
   const renderer = await getRenderer(defaultContext, options?.renderer);
 
   // compile
-  const checker = program.getTypeChecker();
   const diagnostics = program.getSemanticDiagnostics();
   const diagnosticMessages = convertDiagnostics(defaultContext, diagnostics);
   reportCompilerDiagnostics(defaultContext, diagnostics);
 
   // interpret
-  const interpreterContext = createInterpreterContext(defaultContext, checker, config);
+  const interpreterContext = createInterpreterContext(defaultContext, program, config);
   const entryFileSymbol = getEntryFileSymbolsFromProgram(interpreterContext, program);
-  const interpretedFiles = interpret(interpreterContext, entryFileSymbol);
+  const model = interpret(interpreterContext, entryFileSymbol);
 
   // render
   const renderContext = createRenderContext(defaultContext, renderer, config);
-  const renderedSymbols = renderer.render(renderContext, interpretedFiles);
+  const renderedSymbols = renderer.render(renderContext, model);
 
   return {
     compilerDiagnostics: diagnosticMessages,

@@ -8,8 +8,10 @@ import type { ConvertedJSDocTags } from "unwritten:renderer/markup/types-definit
 
 export function convertJSDocLink(ctx: MarkupRenderContext, jsdocLink: JSDocLink): ConvertedJSDocTags {
   if(jsdocLink.reference){
-    jsdocLink.text && (jsdocLink.reference.name = jsdocLink.text);
-    return convertJSDocReference(ctx, jsdocLink.reference);
+    return convertJSDocReference(ctx, {
+      ...jsdocLink.reference,
+      name: jsdocLink.text ?? jsdocLink.reference.name
+    });
   } else {
     return createLinkNode(jsdocLink.text ?? jsdocLink.link, jsdocLink.link);
   }

@@ -1,13 +1,13 @@
 import { TypeKind } from "unwritten:interpreter/enums/type";
 
 import type {
+  AnonymousTypeReferenceType,
   AnyType,
   ArrayType,
   BigIntLiteralType,
   BigIntType,
   BooleanLiteralType,
   BooleanType,
-  CircularType,
   ClassType,
   ConditionalType,
   ExpressionType,
@@ -28,6 +28,7 @@ import type {
   StringType,
   SymbolType,
   TemplateLiteralType,
+  TruncatedType,
   TupleType,
   Type,
   TypeLiteralType,
@@ -41,6 +42,10 @@ import type {
   VoidType
 } from "unwritten:interpreter:type-definitions/types";
 
+
+export function isAnonymousTypeReferenceType(type: Type): type is AnonymousTypeReferenceType {
+  return type.kind === TypeKind.AnonymousTypeReference;
+}
 
 export function isAnyType(type: Type): type is AnyType {
   return type.kind === TypeKind.Any;
@@ -64,10 +69,6 @@ export function isBooleanLiteralType(type: Type): type is BooleanLiteralType {
 
 export function isBooleanType(type: Type): type is BooleanType {
   return type.kind === TypeKind.Boolean;
-}
-
-export function isCircularType(type: Type): type is CircularType {
-  return type.kind === TypeKind.Circular;
 }
 
 export function isClassType(type: Type): type is ClassType {
@@ -155,6 +156,10 @@ export function isSymbolType(type: Type): type is SymbolType {
 
 export function isTemplateLiteralType(type: Type): type is TemplateLiteralType {
   return type.kind === TypeKind.TemplateLiteral;
+}
+
+export function isTruncatedType(type: Type): type is TruncatedType {
+  return type.kind === TypeKind.Truncated;
 }
 
 export function isTupleType(type: Type): type is TupleType {

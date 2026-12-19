@@ -15,7 +15,7 @@ export function convertInitializerForType(ctx: MarkupRenderContext, type: Type) 
 
   const { inlineType, multilineType } = convertType(ctx, type);
 
-  const inlineInitializer = !isMultilineType(type) || !multilineType
+  const inlineInitializer = !isMultilineType(ctx, type) || !multilineType
     ? spaceBetween(
       `${translate("default", { capitalize: true })}:`,
       inlineType
@@ -25,7 +25,7 @@ export function convertInitializerForType(ctx: MarkupRenderContext, type: Type) 
   const title = translate("default", { capitalize: true });
   const anchor = registerAnonymousAnchor(ctx, title);
 
-  const multilineInitializer = isMultilineType(type) && multilineType
+  const multilineInitializer = isMultilineType(ctx, type) && multilineType
     ? createInlineTitleNode(
       title,
       anchor,

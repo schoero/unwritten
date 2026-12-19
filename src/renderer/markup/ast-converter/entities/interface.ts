@@ -1,8 +1,10 @@
 import {
+  convertConstructSignatureEntityForType,
   convertEventPropertyEntityForType,
   convertPropertyEntityForType,
   convertSignatureEntityForType,
-  convertTypeParameterEntitiesForDocumentation
+  convertTypeParameterEntitiesForDocumentation,
+  getTypeParameterEntities
 } from "unwritten:renderer:markup/ast-converter/entities/index";
 import { convertDescriptionForDocumentation } from "unwritten:renderer:markup/ast-converter/shared/description";
 import { convertExamplesForDocumentation } from "unwritten:renderer:markup/ast-converter/shared/example";
@@ -93,20 +95,20 @@ export function convertInterfaceEntityForDocumentation(ctx: MarkupRenderContext,
 
   const position = convertPositionForDocumentation(ctx, interfaceEntity.position);
   const tags = convertTagsForDocumentation(ctx, interfaceEntity);
-  const typeParameters = convertTypeParameterEntitiesForDocumentation(ctx, interfaceEntity.typeParameters);
+  const typeParameters = convertTypeParameterEntitiesForDocumentation(ctx, getTypeParameterEntities(ctx, interfaceEntity));
 
   const description = interfaceEntity.description && convertDescriptionForDocumentation(ctx, interfaceEntity.description);
   const remarks = interfaceEntity.remarks && convertRemarksForDocumentation(ctx, interfaceEntity.remarks);
   const examples = interfaceEntity.example && convertExamplesForDocumentation(ctx, interfaceEntity.example);
   const see = interfaceEntity.see && convertSeeTagsForDocumentation(ctx, interfaceEntity.see);
 
-  const propertyEntities = extendInterfaceEntityPropertiesWithHeritage(interfaceEntity, "properties");
-  const eventPropertyEntities = extendInterfaceEntityPropertiesWithHeritage(interfaceEntity, "events");
-  const constructSignatureEntities = extendInterfaceEntitySignaturesWithHeritage(interfaceEntity, "constructSignatures");
-  const callSignatureEntities = extendInterfaceEntitySignaturesWithHeritage(interfaceEntity, "callSignatures");
-  const methodSignatures = extendInterfaceEntitySignaturesWithHeritage(interfaceEntity, "methodSignatures");
-  const setterSignatures = extendInterfaceEntitySignaturesWithHeritage(interfaceEntity, "setterSignatures");
-  const getterSignatures = extendInterfaceEntitySignaturesWithHeritage(interfaceEntity, "getterSignatures");
+  const propertyEntities = extendInterfaceEntityPropertiesWithHeritage(ctx.model, interfaceEntity, "properties");
+  const eventPropertyEntities = extendInterfaceEntityPropertiesWithHeritage(ctx.model, interfaceEntity, "events");
+  const constructSignatureEntities = extendInterfaceEntitySignaturesWithHeritage(ctx.model, interfaceEntity, "constructSignatures");
+  const callSignatureEntities = extendInterfaceEntitySignaturesWithHeritage(ctx.model, interfaceEntity, "callSignatures");
+  const methodSignatures = extendInterfaceEntitySignaturesWithHeritage(ctx.model, interfaceEntity, "methodSignatures");
+  const setterSignatures = extendInterfaceEntitySignaturesWithHeritage(ctx.model, interfaceEntity, "setterSignatures");
+  const getterSignatures = extendInterfaceEntitySignaturesWithHeritage(ctx.model, interfaceEntity, "getterSignatures");
 
   const publicPropertyEntities = propertyEntities.filter(privateMemberFilter, ctx).filter(internalMemberFilter, ctx);
   const publicEventPropertyEntities = eventPropertyEntities.filter(privateMemberFilter, ctx).filter(internalMemberFilter, ctx);
@@ -124,7 +126,7 @@ export function convertInterfaceEntityForDocumentation(ctx: MarkupRenderContext,
 
   const properties = publicPropertyEntities.map(propertyEntity => convertPropertyEntityForType(ctx, propertyEntity));
   const eventProperties = publicEventPropertyEntities.map(eventPropertyEntity => convertEventPropertyEntityForType(ctx, eventPropertyEntity));
-  const constructSignatures = explicitConstructSignatures.map(signatureEntity => convertSignatureEntityForType(ctx, signatureEntity));
+  const constructSignatures = explicitConstructSignatures.map(signatureEntity => convertConstructSignatureEntityForType(ctx, signatureEntity));
   const callSignatures = explicitCallSignatures.map(signatureEntity => convertSignatureEntityForType(ctx, signatureEntity));
   const methods = explicitMethodSignatures.map(signatureEntity => convertSignatureEntityForType(ctx, signatureEntity));
   const setters = explicitSetterSignatures.map(signatureEntity => convertSignatureEntityForType(ctx, signatureEntity));

@@ -1,6 +1,5 @@
 import { expect, it } from "vitest";
 
-import { createVariableEntity } from "unwritten:interpreter:ast/entities/index";
 import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
 import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
@@ -8,6 +7,7 @@ import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
 import { isJSDocText } from "unwritten:typeguards/jsdoc";
 import { assert } from "unwritten:utils/general";
+import { getEntity } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -19,10 +19,10 @@ scope("Interpreter", EntityKind.Variable, () => {
       export const variableSymbol = "Hello World";
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "variableSymbol")!;
-    const exportedVariable = createVariableEntity(ctx, symbol);
+    const exportedVariable = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Variable);
 
     it("should be able to parse a variable", () => {
       expect(exportedVariable.kind).toBe(EntityKind.Variable);
@@ -40,10 +40,10 @@ scope("Interpreter", EntityKind.Variable, () => {
       export const variableSymbol = "Hello World";
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "variableSymbol")!;
-    const exportedVariable = createVariableEntity(ctx, symbol);
+    const exportedVariable = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Variable);
 
     it("should have a matching kind", () => {
       expect(exportedVariable.kind).toBe(EntityKind.Variable);

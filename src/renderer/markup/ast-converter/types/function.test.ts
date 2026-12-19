@@ -1,14 +1,17 @@
 import { expect, it } from "vitest";
 
-import { createTypeAliasEntity } from "unwritten:interpreter/ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import { convertFunctionTypeMultiline } from "unwritten:renderer:markup/ast-converter/types/index";
 import { renderNode } from "unwritten:renderer:markup/html/index";
 import { isInlineTitleNode, isListNode } from "unwritten:renderer:markup/typeguards/renderer";
+import { BuiltInRenderers } from "unwritten:renderer/enums/renderer";
 import { compile } from "unwritten:tests:utils/compile";
 import { createRenderContext } from "unwritten:tests:utils/context";
 import { scope } from "unwritten:tests:utils/scope";
 import { assert } from "unwritten:utils/general";
+import { getEntity } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 import type { FunctionType } from "unwritten:interpreter:type-definitions/types";
@@ -18,16 +21,16 @@ scope("MarkupRenderer", TypeKind.Function, () => {
 
   {
 
-    const ctx = createRenderContext();
-
     const testFileContent = ts`
       export type Type = () => boolean;
     `;
 
-    const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
+
+    const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
     const symbol = exportedSymbols.find(s => s.name === "Type")!;
-    const typeAliasEntity = createTypeAliasEntity(compilerContext, symbol);
+    const typeAliasEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.TypeAlias);
     const type = typeAliasEntity.type;
     const convertedType = convertFunctionTypeMultiline(ctx, type as FunctionType);
 
@@ -65,12 +68,12 @@ scope("MarkupRenderer", TypeKind.Function, () => {
       export type Type = (a: string, b: number) => boolean;
     `;
 
-    const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "Type")!;
-    const typeAliasEntity = createTypeAliasEntity(compilerContext, symbol);
+    const typeAliasEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.TypeAlias);
     const type = typeAliasEntity.type;
-    const ctx = createRenderContext();
+    const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
     const convertedType = convertFunctionTypeMultiline(ctx, type as FunctionType);
 
@@ -134,12 +137,12 @@ scope("MarkupRenderer", TypeKind.Function, () => {
       };
     `;
 
-    const { ctx: compilerContext, exportedSymbols } = compile(testFileContent);
+    const { ctx: compilerContext, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "ObjectType")!;
-    const typeAliasEntity = createTypeAliasEntity(compilerContext, symbol);
+    const typeAliasEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.TypeAlias);
     const type = typeAliasEntity.type;
-    const ctx = createRenderContext();
+    const ctx = createRenderContext(BuiltInRenderers.HTML, model);
 
     const convertedType = convertFunctionTypeMultiline(ctx, type as FunctionType);
 

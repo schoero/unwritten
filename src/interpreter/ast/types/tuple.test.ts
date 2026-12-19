@@ -1,10 +1,11 @@
 import { assert, expect, it } from "vitest";
 
-import { createTypeAliasEntity } from "unwritten:interpreter:ast/entities/index";
+import { getSymbolId } from "unwritten:interpreter:ast/shared/id";
 import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import { compile } from "unwritten:tests:utils/compile";
 import { scope } from "unwritten:tests:utils/scope";
+import { getEntity, resolveType } from "unwritten:utils/model";
 import { ts } from "unwritten:utils/template";
 
 
@@ -16,10 +17,10 @@ scope("Interpreter", TypeKind.Tuple, () => {
       export type TupleType = [string, number];
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "TupleType")!;
-    const exportedTypeAlias = createTypeAliasEntity(ctx, symbol);
+    const exportedTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     it("should be able to parse a tuple type", () => {
       expect(exportedTypeAlias.kind).toBe(EntityKind.TypeAlias);
@@ -42,14 +43,14 @@ scope("Interpreter", TypeKind.Tuple, () => {
       export type TupleTypeWithRestInTheMiddle = [ string, ...number[], string];
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const tupleTypeAliasWithRestAtTheEndSymbol = exportedSymbols.find(s => s.name === "TupleTypeWithRestAtTheEnd")!;
     const tupleTypeAliasWithRestAtTheBeginningSymbol = exportedSymbols.find(s => s.name === "TupleTypeWithRestAtTheBeginning")!;
     const tupleTypeAliasWithRestInTheMiddleSymbol = exportedSymbols.find(s => s.name === "TupleTypeWithRestInTheMiddle")!;
-    const exportedTupleTypeAliasWithRestAtTheEnd = createTypeAliasEntity(ctx, tupleTypeAliasWithRestAtTheEndSymbol);
-    const exportedTupleTypeAliasWithRestAtTheBeginning = createTypeAliasEntity(ctx, tupleTypeAliasWithRestAtTheBeginningSymbol);
-    const exportedTupleTypeAliasWithRestInTheMiddle = createTypeAliasEntity(ctx, tupleTypeAliasWithRestInTheMiddleSymbol);
+    const exportedTupleTypeAliasWithRestAtTheEnd = getEntity(model, getSymbolId(ctx, tupleTypeAliasWithRestAtTheEndSymbol), EntityKind.TypeAlias);
+    const exportedTupleTypeAliasWithRestAtTheBeginning = getEntity(model, getSymbolId(ctx, tupleTypeAliasWithRestAtTheBeginningSymbol), EntityKind.TypeAlias);
+    const exportedTupleTypeAliasWithRestInTheMiddle = getEntity(model, getSymbolId(ctx, tupleTypeAliasWithRestInTheMiddleSymbol), EntityKind.TypeAlias);
 
     it("should support rest elements at the end", () => {
       assert(exportedTupleTypeAliasWithRestAtTheEnd.type.kind === TypeKind.Tuple);
@@ -81,10 +82,10 @@ scope("Interpreter", TypeKind.Tuple, () => {
       export type TupleTypeWithOptional = [string, number?];
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "TupleTypeWithOptional")!;
-    const exportedTypeAlias = createTypeAliasEntity(ctx, symbol);
+    const exportedTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     it("should support optional elements", () => {
       assert(exportedTypeAlias.type.kind === TypeKind.Tuple);
@@ -101,10 +102,10 @@ scope("Interpreter", TypeKind.Tuple, () => {
       export type NamedTupleType = [prefix: string, suffix: string];
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "NamedTupleType")!;
-    const exportedTypeAlias = createTypeAliasEntity(ctx, symbol);
+    const exportedTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     it("should support optional elements", () => {
       assert(exportedTypeAlias.type.kind === TypeKind.Tuple);
@@ -122,16 +123,35 @@ scope("Interpreter", TypeKind.Tuple, () => {
       export type TupleType = [Generic<"test">];
     `;
 
-    const { ctx, exportedSymbols } = compile(testFileContent);
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
 
     const symbol = exportedSymbols.find(s => s.name === "TupleType")!;
-    const exportedTypeAlias = createTypeAliasEntity(ctx, symbol);
+    const exportedTypeAlias = getEntity(model, getSymbolId(ctx, symbol), EntityKind.TypeAlias);
 
     it("should resolve types correctly", () => {
       assert(exportedTypeAlias.type.kind === TypeKind.Tuple);
       expect(exportedTypeAlias.type.members).toHaveLength(1);
       assert(exportedTypeAlias.type.members[0].type.kind === TypeKind.TypeReference);
-      expect(exportedTypeAlias.type.members[0].type.type?.kind).toBe(TypeKind.StringLiteral);
+      expect(resolveType(model, exportedTypeAlias.type.members[0].type).kind).toBe(TypeKind.StringLiteral);
+    });
+
+  }
+
+  {
+
+    const testFileContent = ts`
+      export const tuple = [1, "a"] as const;
+    `;
+
+    const { ctx, exportedSymbols, model } = compile(testFileContent);
+
+    const symbol = exportedSymbols.find(s => s.name === "tuple")!;
+    const exportedVariable = getEntity(model, getSymbolId(ctx, symbol), EntityKind.Variable);
+
+    it("should interpret inferred readonly tuples", () => {
+      const tupleType = resolveType(model, exportedVariable.type);
+      assert(tupleType.kind === TypeKind.Tuple);
+      expect(tupleType.members).toHaveLength(2);
     });
 
   }
