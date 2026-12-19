@@ -1,7 +1,7 @@
 import {
   createSignatureEntity,
-  getTypeParameterIdsByDeclarations,
-  isEventPropertySymbol
+  getPropertyAndEventIds,
+  getTypeParameterIdsByDeclarations
 } from "unwritten:interpreter:ast/entities/index";
 import { getDeclarationId, getSymbolId, getTypeId } from "unwritten:interpreter:ast/shared/id";
 import { getNameByDeclaration, getNameBySymbol } from "unwritten:interpreter:ast/shared/name";
@@ -17,7 +17,6 @@ import {
   isSetterDeclaration
 } from "unwritten:interpreter:typeguards/declarations";
 import { getJSDocProperties } from "unwritten:interpreter/ast/jsdoc";
-import { getMemberIds } from "unwritten:interpreter/ast/symbol";
 import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { isExpressionType } from "unwritten:typeguards/types";
 import { assert } from "unwritten:utils:general";
@@ -131,8 +130,7 @@ function parseInterfaceDeclaration(ctx: InterpreterContext, declaration: Interfa
     return symbol;
   });
 
-  const properties = getMemberIds(ctx, propertySymbols.filter(property => !isEventPropertySymbol(ctx, property)));
-  const events = getMemberIds(ctx, propertySymbols.filter(property => isEventPropertySymbol(ctx, property)));
+  const { events, properties } = getPropertyAndEventIds(ctx, propertySymbols);
 
   const heritage = declaration.heritageClauses && parseHeritageClauses(ctx, declaration.heritageClauses);
   const typeParameters = getTypeParameterIdsByDeclarations(ctx, declaration.typeParameters);

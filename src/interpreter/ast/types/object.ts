@@ -1,4 +1,4 @@
-import { createSignatureEntity, isEventPropertySymbol } from "unwritten:interpreter:ast/entities/index";
+import { createSignatureEntity, getPropertyAndEventIds } from "unwritten:interpreter:ast/entities/index";
 import { getSymbolId, getTypeId } from "unwritten:interpreter:ast/shared/id";
 import { getNameByType } from "unwritten:interpreter:ast/shared/name";
 import { getPositionByType } from "unwritten:interpreter:ast/shared/position";
@@ -29,8 +29,7 @@ export function createObjectLikeType<SpecificObjectLikeTypeKind extends ObjectLi
 
   const accessors = getMemberIds(ctx, accessorSymbols);
   const methods = getMemberIds(ctx, methodSymbols);
-  const properties = getMemberIds(ctx, propertySymbols.filter(property => !isEventPropertySymbol(ctx, property)));
-  const events = getMemberIds(ctx, propertySymbols.filter(property => isEventPropertySymbol(ctx, property)));
+  const { events, properties } = getPropertyAndEventIds(ctx, propertySymbols);
 
   const name = getNameByType(ctx, type);
   const symbolId = getSymbolId(ctx, type.symbol);

@@ -1,4 +1,4 @@
-import { getTypeParameterIdsByDeclarations, isEventPropertySymbol } from "unwritten:interpreter:ast/entities/index";
+import { getPropertyAndEventIds, getTypeParameterIdsByDeclarations } from "unwritten:interpreter:ast/entities/index";
 import { getDeclarationId, getSymbolId, getTypeId } from "unwritten:interpreter:ast/shared/id";
 import { getModifiersByDeclaration } from "unwritten:interpreter:ast/shared/modifiers";
 import { getNameBySymbol } from "unwritten:interpreter:ast/shared/name";
@@ -46,8 +46,7 @@ export function createClassEntity(ctx: InterpreterContext, symbol: Symbol): Clas
   const ctor = getMemberIds(ctx, constructorSymbols)[0];
   const accessors = getMemberIds(ctx, accessorSymbols);
   const methods = getMemberIds(ctx, methodSymbols);
-  const properties = getMemberIds(ctx, propertySymbols.filter(property => !isEventPropertySymbol(ctx, property)));
-  const events = getMemberIds(ctx, propertySymbols.filter(property => isEventPropertySymbol(ctx, property)));
+  const { events, properties } = getPropertyAndEventIds(ctx, propertySymbols);
 
   const heritage = declaration.heritageClauses && parseHeritageClauses(ctx, declaration.heritageClauses);
   const typeParameters = getTypeParameterIdsByDeclarations(ctx, declaration.typeParameters);

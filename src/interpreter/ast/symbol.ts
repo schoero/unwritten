@@ -47,7 +47,7 @@ import {
   isUnknownSymbol,
   isVariableSymbol
 } from "unwritten:interpreter:typeguards/symbols";
-import { drainBuildQueue, enqueueBuild } from "unwritten:interpreter:utils/queue";
+import { drainBuildQueue, enqueueEntryBuild } from "unwritten:interpreter:utils/queue";
 import { getPositionBySymbol } from "unwritten:interpreter/ast/shared/position";
 import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { isLibrarySymbol, isSymbolUnresolved, resolveSymbolInCaseOfImport } from "unwritten:interpreter/utils/ts";
@@ -182,12 +182,7 @@ export function ensureEntity(ctx: InterpreterContext, symbol: Symbol): SymbolId 
     return symbolId;
   }
 
-  ctx.pending.entities.add(symbolId);
-
-  enqueueBuild(ctx, ctx => {
-    ctx.model.entities[symbolId] = buildEntity(ctx, symbol, kind);
-    ctx.pending.entities.delete(symbolId);
-  });
+  enqueueEntryBuild(ctx, ctx.model.entities, ctx.pending.entities, symbolId, ctx => buildEntity(ctx, symbol, kind));
 
   return symbolId;
 

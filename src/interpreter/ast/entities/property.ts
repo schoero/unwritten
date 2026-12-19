@@ -4,6 +4,7 @@ import { getModifiersByDeclaration } from "unwritten:interpreter:ast/shared/modi
 import { getNameBySymbol } from "unwritten:interpreter:ast/shared/name";
 import { getPositionByDeclaration } from "unwritten:interpreter:ast/shared/position";
 import { getJSDocProperties } from "unwritten:interpreter/ast/jsdoc";
+import { getMemberIds } from "unwritten:interpreter/ast/symbol";
 import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { JSDocTagNames } from "unwritten:interpreter/enums/jsdoc";
 
@@ -12,6 +13,7 @@ import { getTypeBySymbol } from "../type";
 import type { Declaration, Symbol } from "typescript";
 
 import type { PropertyEntity } from "unwritten:interpreter:type-definitions/entities";
+import type { SymbolId } from "unwritten:interpreter:type-definitions/shared";
 import type { InterpreterContext } from "unwritten:type-definitions/context";
 
 
@@ -63,6 +65,13 @@ function interpretPropertyDeclaration(ctx: InterpreterContext, declaration: Decl
 function isSymbolOptional(ctx: InterpreterContext, symbol: Symbol): boolean {
   const { ts } = ctx.dependencies;
   return (symbol.getFlags() & ts.SymbolFlags.Optional) !== 0;
+}
+
+
+export function getPropertyAndEventIds(ctx: InterpreterContext, propertySymbols: readonly Symbol[]): { events: SymbolId[]; properties: SymbolId[]; } {
+  const properties = getMemberIds(ctx, propertySymbols.filter(symbol => !isEventPropertySymbol(ctx, symbol)));
+  const events = getMemberIds(ctx, propertySymbols.filter(symbol => isEventPropertySymbol(ctx, symbol)));
+  return { events, properties };
 }
 
 

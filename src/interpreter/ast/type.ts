@@ -92,7 +92,7 @@ import {
   isUnknownType,
   isVoidType
 } from "unwritten:interpreter:typeguards/types";
-import { enqueueBuild } from "unwritten:interpreter:utils/queue";
+import { enqueueEntryBuild } from "unwritten:interpreter:utils/queue";
 import { resolveTarget } from "unwritten:interpreter/ast/symbol";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import { isSymbolExcluded } from "unwritten:utils/exclude";
@@ -263,17 +263,12 @@ function ensureType(ctx: InterpreterContext, type: TSType): TypeId {
     return typeId;
   }
 
-  ctx.pending.types.add(typeId);
-
   const identity = getRecursionIdentity(ctx, type);
   const chain: DiscoveryChain | undefined = identity
     ? { identity, parent: ctx.chain, typeId }
     : ctx.chain;
 
-  enqueueBuild(ctx, ctx => {
-    ctx.model.types[typeId] = interpretType(ctx, type);
-    ctx.pending.types.delete(typeId);
-  }, chain);
+  enqueueEntryBuild(ctx, ctx.model.types, ctx.pending.types, typeId, ctx => interpretType(ctx, type), chain);
 
   return typeId;
 
