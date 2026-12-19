@@ -3,12 +3,10 @@ import { isInterfaceType, isObjectType } from "unwritten:typeguards/types";
 import { getEntities, getEntity, resolveType } from "unwritten:utils/model";
 
 import type {
-  AccessorEntity,
   ClassEntity,
   ConstructorEntity,
   InterfaceEntity,
   MergedInterfaceEntity,
-  MethodEntity,
   PropertyEntity,
   SignatureEntity
 } from "unwritten:interpreter:type-definitions/entities";
@@ -16,9 +14,17 @@ import type { Name } from "unwritten:interpreter:type-definitions/jsdoc";
 import type { Model } from "unwritten:interpreter:type-definitions/model";
 import type { SymbolId } from "unwritten:interpreter:type-definitions/shared";
 import type { ObjectLikeTypes, Type } from "unwritten:interpreter:type-definitions/types";
+import type { EntityOfKind } from "unwritten:utils/model";
 
 
-type ClassMemberKey = "accessors" | "events" | "methods" | "properties";
+const classMemberKinds = {
+  accessors: EntityKind.Accessor,
+  events: EntityKind.Property,
+  methods: EntityKind.Method,
+  properties: EntityKind.Property
+} as const;
+
+type ClassMemberKey = keyof typeof classMemberKinds;
 
 
 export function extendClassEntityConstructorsWithHeritage(model: Model, classEntity: ClassEntity): ConstructorEntity | undefined {
@@ -50,29 +56,12 @@ export function extendClassEntityConstructorsWithHeritage(model: Model, classEnt
 }
 
 
-export function extendClassEntityPropertiesWithHeritage(model: Model, classEntity: ClassEntity, key: "events" | "properties"): PropertyEntity[] {
+export function extendClassEntityMembersWithHeritage<Key extends ClassMemberKey>(model: Model, classEntity: ClassEntity, key: Key): EntityOfKind<typeof classMemberKinds[Key]>[] {
+  const kind = classMemberKinds[key];
   return mergeByName(
-    getEntities(model, getHeritageMemberIds(model, classEntity, key), EntityKind.Property),
-    getEntities(model, classEntity[key], EntityKind.Property),
+    getEntities(model, getHeritageMemberIds(model, classEntity, key), kind),
+    getEntities(model, classEntity[key], kind),
     key
-  );
-}
-
-
-export function extendClassEntityMethodsWithHeritage(model: Model, classEntity: ClassEntity): MethodEntity[] {
-  return mergeByName(
-    getEntities(model, getHeritageMemberIds(model, classEntity, "methods"), EntityKind.Method),
-    getEntities(model, classEntity.methods, EntityKind.Method),
-    "methods"
-  );
-}
-
-
-export function extendClassEntityAccessorsWithHeritage(model: Model, classEntity: ClassEntity): AccessorEntity[] {
-  return mergeByName(
-    getEntities(model, getHeritageMemberIds(model, classEntity, "accessors"), EntityKind.Accessor),
-    getEntities(model, classEntity.accessors, EntityKind.Accessor),
-    "accessors"
   );
 }
 
@@ -84,15 +73,11 @@ export function extendInterfaceEntityPropertiesWithHeritage(model: Model, interf
     return instanceType ? getEntities(model, instanceType[key], EntityKind.Property) : [];
   }) ?? [];
 
-  const properties = getEntities(model, interfaceEntity[key], EntityKind.Property);
-
-  const byName = new Map<string, PropertyEntity>();
-
-  for(const property of [...fromHeritages, ...properties]){
-    byName.set(property.name, property);
-  }
-
-  return [...byName.values()];
+  return mergeByName(
+    fromHeritages,
+    getEntities(model, interfaceEntity[key], EntityKind.Property),
+    key
+  );
 
 }
 
@@ -160,18 +145,13 @@ function getInheritedSignatures(model: Model, objectType: ObjectLikeTypes, key: 
       return getEntities(model, objectType.methods, EntityKind.Method)
         .map(method => [method.name, method.signatures]);
     case "getterSignatures":
-      return getAccessors(model, objectType.accessors)
+      return getEntities(model, objectType.accessors, EntityKind.Accessor)
         .flatMap(accessor => accessor.getter ? [[accessor.name, accessor.getter.signatures]] : []);
     case "setterSignatures":
-      return getAccessors(model, objectType.accessors)
+      return getEntities(model, objectType.accessors, EntityKind.Accessor)
         .flatMap(accessor => accessor.setter ? [[accessor.name, accessor.setter.signatures]] : []);
   }
 
-}
-
-
-function getAccessors(model: Model, ids: SymbolId[]): AccessorEntity[] {
-  return getEntities(model, ids, EntityKind.Accessor);
 }
 
 

@@ -1,10 +1,10 @@
-import { EntityKind } from "unwritten:interpreter/enums/entity";
 import {
   convertConstructSignatureEntityForType,
   convertEventPropertyEntityForType,
   convertPropertyEntityForType,
   convertSignatureEntityForType,
-  convertTypeParameterEntitiesForDocumentation
+  convertTypeParameterEntitiesForDocumentation,
+  getTypeParameterEntities
 } from "unwritten:renderer:markup/ast-converter/entities/index";
 import { convertDescriptionForDocumentation } from "unwritten:renderer:markup/ast-converter/shared/description";
 import { convertExamplesForDocumentation } from "unwritten:renderer:markup/ast-converter/shared/example";
@@ -34,7 +34,6 @@ import {
 } from "unwritten:renderer/markup/utils/filter";
 import { renderEntityPrefix } from "unwritten:renderer/markup/utils/renderer.js";
 import { getRenderConfig } from "unwritten:renderer/utils/config";
-import { getEntities } from "unwritten:utils/model";
 
 import type { InterfaceEntity, MergedInterfaceEntity } from "unwritten:interpreter:type-definitions/entities";
 import type { MarkupRenderContext } from "unwritten:renderer:markup/types-definitions/markup";
@@ -96,8 +95,7 @@ export function convertInterfaceEntityForDocumentation(ctx: MarkupRenderContext,
 
   const position = convertPositionForDocumentation(ctx, interfaceEntity.position);
   const tags = convertTagsForDocumentation(ctx, interfaceEntity, internal);
-  const typeParameterEntities = interfaceEntity.typeParameters && getEntities(ctx.model, interfaceEntity.typeParameters, EntityKind.TypeParameter);
-  const typeParameters = convertTypeParameterEntitiesForDocumentation(ctx, typeParameterEntities);
+  const typeParameters = convertTypeParameterEntitiesForDocumentation(ctx, getTypeParameterEntities(ctx, interfaceEntity));
 
   const description = interfaceEntity.description && convertDescriptionForDocumentation(ctx, interfaceEntity.description);
   const remarks = interfaceEntity.remarks && convertRemarksForDocumentation(ctx, interfaceEntity.remarks);

@@ -22,10 +22,8 @@ import {
 } from "unwritten:renderer:markup/utils/nodes";
 import { getTranslator } from "unwritten:renderer:markup/utils/translations";
 import {
-  extendClassEntityAccessorsWithHeritage,
   extendClassEntityConstructorsWithHeritage,
-  extendClassEntityMethodsWithHeritage,
-  extendClassEntityPropertiesWithHeritage
+  extendClassEntityMembersWithHeritage
 } from "unwritten:renderer:utils/heritage";
 import { convertSeeTagsForDocumentation } from "unwritten:renderer/markup/ast-converter/shared/see";
 import { registerAnchor, registerAnonymousAnchor } from "unwritten:renderer/markup/registry/registry";
@@ -85,40 +83,14 @@ export function convertClassEntityForTableOfContents(ctx: MarkupRenderContext, c
 
   return withMemberContext(ctx, classEntity.name, ctx => {
 
-    const constructorEntity = extendClassEntityConstructorsWithHeritage(ctx.model, classEntity);
-    const propertyEntities = extendClassEntityPropertiesWithHeritage(ctx.model, classEntity, "properties");
-    const methodEntities = extendClassEntityMethodsWithHeritage(ctx.model, classEntity);
-    const accessorEntities = extendClassEntityAccessorsWithHeritage(ctx.model, classEntity);
-    const setterEntities = accessorEntities.flatMap(accessorEntity => accessorEntity.setter ?? []);
-    const getterEntities = accessorEntities.flatMap(accessorEntity => accessorEntity.getter ?? []);
-    const eventPropertyEntities = extendClassEntityPropertiesWithHeritage(ctx.model, classEntity, "events");
-
-    const publicConstructorEntity = [constructorEntity]
-      .filter(privateMemberFilter, ctx)
-      .filter(internalMemberFilter, ctx)[0];
-
-    const publicPropertyEntities = propertyEntities
-      .filter(privateMemberFilter, ctx)
-      .filter(internalMemberFilter, ctx);
-
-    const publicMethodEntities = methodEntities
-      .filter(privateMemberFilter, ctx)
-      .filter(internalMemberFilter, ctx);
-
-    const publicSetterEntities = setterEntities
-      .filter(privateMemberFilter, ctx)
-      .filter(internalMemberFilter, ctx);
-
-    const publicGetterEntities = getterEntities
-      .filter(privateMemberFilter, ctx)
-      .filter(internalMemberFilter, ctx);
-
-    const publicEventPropertyEntities = eventPropertyEntities
-      .filter(privateMemberFilter, ctx)
-      .filter(internalMemberFilter, ctx);
-
-    const explicitConstructSignatures = publicConstructorEntity?.signatures
-      ?.filter(implicitSignatureFilter);
+    const {
+      explicitConstructSignatures,
+      publicEventPropertyEntities,
+      publicGetterEntities,
+      publicMethodEntities,
+      publicPropertyEntities,
+      publicSetterEntities
+    } = getPublicClassMembers(ctx, classEntity);
 
     const convertedConstructSignatures = explicitConstructSignatures?.map(signatureEntity => convertSignatureEntityForTableOfContents(ctx, signatureEntity));
     const convertedProperties = publicPropertyEntities.map(propertyEntity => convertPropertyEntityForTableOfContents(ctx, propertyEntity));
@@ -208,40 +180,14 @@ export function convertClassEntityForDocumentation(ctx: MarkupRenderContext, cla
     const remarks = classEntity.remarks && convertRemarksForDocumentation(ctx, classEntity.remarks);
     const see = classEntity.see && convertSeeTagsForDocumentation(ctx, classEntity.see);
 
-    const constructorEntity = extendClassEntityConstructorsWithHeritage(ctx.model, classEntity);
-    const propertyEntities = extendClassEntityPropertiesWithHeritage(ctx.model, classEntity, "properties");
-    const methodEntities = extendClassEntityMethodsWithHeritage(ctx.model, classEntity);
-    const accessorEntities = extendClassEntityAccessorsWithHeritage(ctx.model, classEntity);
-    const setterEntities = accessorEntities.flatMap(accessorEntity => accessorEntity.setter ?? []);
-    const getterEntities = accessorEntities.flatMap(accessorEntity => accessorEntity.getter ?? []);
-    const eventPropertyEntities = extendClassEntityPropertiesWithHeritage(ctx.model, classEntity, "events");
-
-    const publicConstructorEntity = [constructorEntity]
-      .filter(privateMemberFilter, ctx)
-      .filter(internalMemberFilter, ctx)[0];
-
-    const publicPropertyEntities = propertyEntities
-      .filter(privateMemberFilter, ctx)
-      .filter(internalMemberFilter, ctx);
-
-    const publicMethodEntities = methodEntities
-      .filter(privateMemberFilter, ctx)
-      .filter(internalMemberFilter, ctx);
-
-    const publicSetterEntities = setterEntities
-      .filter(privateMemberFilter, ctx)
-      .filter(internalMemberFilter, ctx);
-
-    const publicGetterEntities = getterEntities
-      .filter(privateMemberFilter, ctx)
-      .filter(internalMemberFilter, ctx);
-
-    const publicEventPropertyEntities = eventPropertyEntities
-      .filter(privateMemberFilter, ctx)
-      .filter(internalMemberFilter, ctx);
-
-    const explicitConstructSignatures = publicConstructorEntity?.signatures
-      ?.filter(implicitSignatureFilter);
+    const {
+      explicitConstructSignatures,
+      publicEventPropertyEntities,
+      publicGetterEntities,
+      publicMethodEntities,
+      publicPropertyEntities,
+      publicSetterEntities
+    } = getPublicClassMembers(ctx, classEntity);
 
     const hasConstructSignatures = explicitConstructSignatures && explicitConstructSignatures.length > 0;
     const constructSignaturesTranslation = translate("constructSignature", { capitalizeEach: true, count: explicitConstructSignatures?.length });
@@ -309,5 +255,54 @@ export function convertClassEntityForDocumentation(ctx: MarkupRenderContext, cla
     );
 
   });
+
+}
+
+
+function getPublicClassMembers(ctx: MarkupRenderContext, classEntity: ClassEntity) {
+
+  const constructorEntity = extendClassEntityConstructorsWithHeritage(ctx.model, classEntity);
+  const propertyEntities = extendClassEntityMembersWithHeritage(ctx.model, classEntity, "properties");
+  const methodEntities = extendClassEntityMembersWithHeritage(ctx.model, classEntity, "methods");
+  const accessorEntities = extendClassEntityMembersWithHeritage(ctx.model, classEntity, "accessors");
+  const setterEntities = accessorEntities.flatMap(accessorEntity => accessorEntity.setter ?? []);
+  const getterEntities = accessorEntities.flatMap(accessorEntity => accessorEntity.getter ?? []);
+  const eventPropertyEntities = extendClassEntityMembersWithHeritage(ctx.model, classEntity, "events");
+
+  const publicConstructorEntity = [constructorEntity]
+    .filter(privateMemberFilter, ctx)
+    .filter(internalMemberFilter, ctx)[0];
+
+  const publicPropertyEntities = propertyEntities
+    .filter(privateMemberFilter, ctx)
+    .filter(internalMemberFilter, ctx);
+
+  const publicMethodEntities = methodEntities
+    .filter(privateMemberFilter, ctx)
+    .filter(internalMemberFilter, ctx);
+
+  const publicSetterEntities = setterEntities
+    .filter(privateMemberFilter, ctx)
+    .filter(internalMemberFilter, ctx);
+
+  const publicGetterEntities = getterEntities
+    .filter(privateMemberFilter, ctx)
+    .filter(internalMemberFilter, ctx);
+
+  const publicEventPropertyEntities = eventPropertyEntities
+    .filter(privateMemberFilter, ctx)
+    .filter(internalMemberFilter, ctx);
+
+  const explicitConstructSignatures = publicConstructorEntity?.signatures
+    ?.filter(implicitSignatureFilter);
+
+  return {
+    explicitConstructSignatures,
+    publicEventPropertyEntities,
+    publicGetterEntities,
+    publicMethodEntities,
+    publicPropertyEntities,
+    publicSetterEntities
+  };
 
 }

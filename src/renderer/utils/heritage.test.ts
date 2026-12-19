@@ -5,7 +5,7 @@ import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { TypeKind } from "unwritten:interpreter/enums/type";
 import {
   extendClassEntityConstructorsWithHeritage,
-  extendClassEntityPropertiesWithHeritage,
+  extendClassEntityMembersWithHeritage,
   extendInterfaceEntityPropertiesWithHeritage,
   extendInterfaceEntitySignaturesWithHeritage
 } from "unwritten:renderer:utils/heritage";
@@ -210,7 +210,7 @@ scope("Renderer", "utils", () => {
       });
 
       it("should keep inherited class properties named __proto__", () => {
-        const extendedClassProperties = extendClassEntityPropertiesWithHeritage(model, classEntity, "properties");
+        const extendedClassProperties = extendClassEntityMembersWithHeritage(model, classEntity, "properties");
         expect(extendedClassProperties.map(property => property.name)).toEqual(["propA", "__proto__"]);
       });
 
@@ -239,7 +239,7 @@ scope("Renderer", "utils", () => {
       const symbol = exportedSymbols.find(s => s.name === "Class")!;
       const classEntity = getEntity(model, getSymbolId(compilerContext, symbol), EntityKind.Class);
 
-      const extendedClassProperties = extendClassEntityPropertiesWithHeritage(model, classEntity, "properties");
+      const extendedClassProperties = extendClassEntityMembersWithHeritage(model, classEntity, "properties");
 
       it("should inherit properties from parent interface", () => {
 

@@ -33,6 +33,7 @@ import { renderPaddedNode } from "unwritten:renderer/markup/markdown/ast/padded"
 import { renderEmptyLine } from "unwritten:renderer/markup/markdown/utils/empty-line";
 import { escapeMarkdown } from "unwritten:renderer/markup/markdown/utils/escape";
 import { setCurrentSourceFile } from "unwritten:renderer/markup/registry/registry";
+import { initializeMarkupContext } from "unwritten:renderer/markup/utils/context";
 import { createSectionNode, createTitleNode } from "unwritten:renderer/markup/utils/nodes";
 import { getRenderConfig } from "unwritten:renderer/utils/config.js";
 import { renderWithIndentation } from "unwritten:renderer/utils/indentation";
@@ -70,12 +71,7 @@ const markdownRenderer: MarkdownRenderer = {
 
   initializeContext: (ctx: MarkdownRenderContext, model: Model) => {
 
-    ctx.model = model;
-    ctx.links = [];
-    ctx.memberContext = [];
-    ctx.namespaceIds = [];
-    ctx.exportedIds = new Set();
-    ctx.internalIds = new Set();
+    initializeMarkupContext(ctx, model);
 
     // Attach getters and setters to context
     if(Object.hasOwn(ctx, "nesting")){

@@ -1,3 +1,4 @@
+import { EntityKind } from "unwritten:interpreter/enums/entity";
 import {
   createAnchorNode,
   createInlineTitleNode,
@@ -16,8 +17,10 @@ import { convertJSDocNodes } from "unwritten:renderer/markup/ast-converter/share
 import { isMarkdownRenderContext } from "unwritten:renderer/markup/markdown/index";
 import { registerAnchor, registerAnonymousAnchor } from "unwritten:renderer/markup/registry/registry";
 import { getRenderConfig } from "unwritten:renderer/utils/config";
+import { getEntities } from "unwritten:utils/model";
 
 import type { TypeParameterEntity } from "unwritten:interpreter:type-definitions/entities";
+import type { SymbolId } from "unwritten:interpreter:type-definitions/shared";
 import type { MarkupRenderContext } from "unwritten:renderer:markup/types-definitions/markup";
 import type {
   ConvertedTypeParameterEntitiesForDocumentation,
@@ -156,4 +159,9 @@ function convertTypeParameterEntityForType(ctx: MarkupRenderContext, typeParamet
 
 function convertTypeParameterEntityForSignature(ctx: MarkupRenderContext, typeParameterEntity: TypeParameterEntity) {
   return typeParameterEntity.name;
+}
+
+
+export function getTypeParameterEntities(ctx: MarkupRenderContext, entityWithTypeParameters: { typeParameters?: SymbolId[]; }): TypeParameterEntity[] | undefined {
+  return entityWithTypeParameters.typeParameters && getEntities(ctx.model, entityWithTypeParameters.typeParameters, EntityKind.TypeParameter);
 }

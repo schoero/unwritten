@@ -1,7 +1,7 @@
 import { EntityKind } from "unwritten:interpreter/enums/entity";
 import { withNamespace } from "unwritten:renderer/markup/utils/context";
 import { filterExportableEntities, isRenderedEntity } from "unwritten:renderer/markup/utils/filter";
-import { sortExportableEntities } from "unwritten:renderer/markup/utils/sort";
+import { sortByRenderOrder } from "unwritten:renderer/markup/utils/sort";
 import {
   isClassEntity,
   isEnumEntity,
@@ -54,7 +54,7 @@ export function getDocumentedExports(ctx: MarkupRenderContext, exports: ExportRe
     .filter(exportRecord => !ctx.namespaceIds.includes(exportRecord.symbolId))
     .map(exportRecord => getExportedEntity(ctx, exportRecord));
 
-  return filterExportableEntities(ctx, sortExportableEntities(ctx, entities));
+  return filterExportableEntities(ctx, sortByRenderOrder(ctx, entities, entity => entity));
 
 }
 
